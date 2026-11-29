@@ -8,6 +8,8 @@ import { toast } from '@/shared/ui/Toast';
 import { useAuth } from '@/shared/auth/AuthProvider';
 import { textoPuro } from '@/shared/ui/texto-rico/regras';
 import { pilaresEditoriais } from '@/modules/gestao-conteudo/api/pilaresApi';
+import { useExcluirIdeia } from '@/modules/gestao-conteudo/api/ideiasApi';
+import { confirmar } from '@/shared/ui/ConfirmDialog';
 import { useEnviarParaDesigner, useIdeiasNoDesigner } from '@/modules/gestao-conteudo/api/enviarParaDesigner';
 import {
   atrasado, dataCurta, diasUteisAFrente, useHistorico, useIdeia, usePendencias, useRevisar,
@@ -28,7 +30,7 @@ interface Props {
 /** Ver a ideia inteira e decidir (sócios) ou ajustar e reenviar (quem criou). */
 export function RevisaoModal({ fila, inicio = 0, nomeCliente, onClose }: Props) {
   // Cópia: a fila de origem encolhe a cada decisão e a sequência não pode pular itens.
-  const [ids] = useState(fila);
+  const [ids, setIds] = useState(fila);
   const [pos, setPos] = useState(inicio);
   const { isAdmin } = useAuth();
   const ideiaQ = useIdeia(ids[pos]);
@@ -37,6 +39,7 @@ export function RevisaoModal({ fila, inicio = 0, nomeCliente, onClose }: Props) 
   const pendencias = usePendencias().data;
   const pilares = pilaresEditoriais.useLista();
   const revisar = useRevisar();
+  const excluir = useExcluirIdeia();
   const paraDesigner = useEnviarParaDesigner();
   const noDesigner = useIdeiasNoDesigner([ids[pos]]).data?.has(ids[pos]) ?? false;
 
@@ -46,9 +49,9 @@ export function RevisaoModal({ fila, inicio = 0, nomeCliente, onClose }: Props) 
   const [prazo, setPrazo] = useState('');
   const [edicao, setEdicao] = useState<'editar' | 'substituir' | null>(null);
 
-  useEffect(() => { setPedindo(null); setMotivos([]); setObs(''); }, [pos]);
+  useEffect(() => { setPedindo(null); setMotivos([]); setObs(''); }, [pos, ids]);
 
-  const ocupado = revisar.isPending || paraDesigner.isPending;
+  const ocupado = revisar.isPending || paraDesigner.isPending || excluir.isPending;
   const falhou = (e: unknown) => toast((e as Error).message, 'erro');
   const proxima = () => (pos + 1 < ids.length ? setPos(pos + 1) : onClose());
 
@@ -64,6 +67,22 @@ export function RevisaoModal({ fila, inicio = 0, nomeCliente, onClose }: Props) 
       toast(enviarAoDesigner ? 'Aprovada e enviada para o designer.' : 'Ideia aprovada.', 'sucesso');
       proxima();
     } catch (e) { falhou(e); }
+  }
+
+  async function apagar() {
+    if (!ideia) return;
+    const aviso = noDesigner ? ' A demanda que já está com o designer continua lá.' : '';
+    if (!(await confirmar(`Excluir "${ideia.titulo}"? Não dá para desfazer.${aviso}`))) return;
+    excluir.mutate(ideia.id, {
+      onSuccess: () => {
+        toast('Ideia excluída.', 'sucesso');
+        const restantes = ids.filter((x) => x !== ideia.id);
+        if (restantes.length === 0) { onClose(); return; }
+        setPos(Math.min(pos, restantes.length - 1));
+        setIds(restantes);
+      },
+      onError: falhou,
+    });
   }
 
   function pedir(tipo: 'alteracao' | 'reprovada') {
@@ -109,6 +128,9 @@ export function RevisaoModal({ fila, inicio = 0, nomeCliente, onClose }: Props) 
             <Button variant="ghost" size="sm" onClick={proxima}>{pos + 1 < ids.length ? 'Pular →' : 'Concluir'}</Button>
           </div>
         )}
+        <Button variant="ghost" className={ids.length > 1 ? '' : 'mr-auto'} onClick={() => void apagar()} disabled={ocupado}>
+          <GlassIcon name="trash" className="h-4 w-4" /> Excluir
+        </Button>
         <Button variant="secondary" onClick={() => setEdicao('editar')}><GlassIcon name="pencil" className="h-4 w-4" /> Editar</Button>
         {isAdmin ? (
           <>
@@ -211,6 +233,15 @@ export function RevisaoModal({ fila, inicio = 0, nomeCliente, onClose }: Props) 
             ) : (
               <>
                 <PedidoRevisao ideia={ideia} />
+                {!textoPuro(ideia.descricao).trim() && !textoPuro(ideia.como_aplicar).trim() && !ideia.cenas?.length && (
+                  <div className="rounded-xl border border-dashed border-white/15 p-6 text-center">
+                    <p className="text-sm font-semibold text-slate-100">Esta ideia só tem o título</p>
+                    <p className="mt-1 text-xs text-slate-400">
+                      Nenhuma descrição, orientação ou cena foi preenchida.{' '}
+                      {isAdmin ? 'Use "Pedir alteração" para solicitar o conteúdo, ou "Editar" para preencher.' : 'Use "Editar" para preencher.'}
+                    </p>
+                  </div>
+                )}
                 {bloco('Descrição / contexto', textoPuro(ideia.descricao).trim())}
                 {bloco('Como aplicar', textoPuro(ideia.como_aplicar).trim())}
                 {(ideia.cenas?.length ?? 0) > 0 && (
