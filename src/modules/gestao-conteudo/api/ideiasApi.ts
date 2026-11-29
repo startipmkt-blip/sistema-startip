@@ -22,6 +22,10 @@ function novaDemo(p: { clienteId: string; mes: string; dados: IdeiaForm }): Idei
   };
 }
 
+export function demoInserirIdeia(p: { clienteId: string; mes: string; dados: IdeiaForm }) {
+  demoIdeias.push(novaDemo(p));
+}
+
 export function linkAprovacaoIdeias(slug: string, mes: string): string {
   return `${window.location.origin}/aprovar-ideias/${slug}?mes=${mes}`;
 }

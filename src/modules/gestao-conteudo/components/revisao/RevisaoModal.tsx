@@ -10,6 +10,7 @@ import { textoPuro } from '@/shared/ui/texto-rico/regras';
 import { pilaresEditoriais } from '@/modules/gestao-conteudo/api/pilaresApi';
 import { useExcluirIdeia } from '@/modules/gestao-conteudo/api/ideiasApi';
 import { confirmar } from '@/shared/ui/ConfirmDialog';
+import { perguntaGuardar, useGuardarNoBanco } from '@/modules/gestao-conteudo/api/bancoIdeiasApi';
 import { useEnviarParaDesigner, useIdeiasNoDesigner } from '@/modules/gestao-conteudo/api/enviarParaDesigner';
 import {
   atrasado, dataCurta, diasUteisAFrente, useHistorico, useIdeia, usePendencias, useRevisar,
@@ -40,6 +41,7 @@ export function RevisaoModal({ fila, inicio = 0, nomeCliente, onClose }: Props) 
   const pilares = pilaresEditoriais.useLista();
   const revisar = useRevisar();
   const excluir = useExcluirIdeia();
+  const guardar = useGuardarNoBanco();
   const paraDesigner = useEnviarParaDesigner();
   const noDesigner = useIdeiasNoDesigner([ids[pos]]).data?.has(ids[pos]) ?? false;
 
@@ -51,7 +53,7 @@ export function RevisaoModal({ fila, inicio = 0, nomeCliente, onClose }: Props) 
 
   useEffect(() => { setPedindo(null); setMotivos([]); setObs(''); }, [pos, ids]);
 
-  const ocupado = revisar.isPending || paraDesigner.isPending || excluir.isPending;
+  const ocupado = revisar.isPending || paraDesigner.isPending || excluir.isPending || guardar.isPending;
   const falhou = (e: unknown) => toast((e as Error).message, 'erro');
   const proxima = () => (pos + 1 < ids.length ? setPos(pos + 1) : onClose());
 
@@ -73,14 +75,21 @@ export function RevisaoModal({ fila, inicio = 0, nomeCliente, onClose }: Props) 
     if (!ideia) return;
     const aviso = noDesigner ? ' A demanda que já está com o designer continua lá.' : '';
     if (!(await confirmar(`Excluir "${ideia.titulo}"? Não dá para desfazer.${aviso}`))) return;
-    excluir.mutate(ideia.id, {
-      onSuccess: () => {
-        toast('Ideia excluída.', 'sucesso');
-        const restantes = ids.filter((x) => x !== ideia.id);
-        if (restantes.length === 0) { onClose(); return; }
-        setPos(Math.min(pos, restantes.length - 1));
-        setIds(restantes);
-      },
+    excluir.mutate(ideia.id, { onSuccess: () => tirarDaSequencia(ideia.id, 'Ideia excluída.'), onError: falhou });
+  }
+
+  function tirarDaSequencia(id: string, aviso: string) {
+    toast(aviso, 'sucesso');
+    const restantes = ids.filter((x) => x !== id);
+    if (restantes.length === 0) { onClose(); return; }
+    setPos(Math.min(pos, restantes.length - 1));
+    setIds(restantes);
+  }
+
+  async function guardarNoBanco() {
+    if (!ideia || !(await confirmar(perguntaGuardar(ideia, noDesigner)))) return;
+    guardar.mutate(ideia, {
+      onSuccess: () => tirarDaSequencia(ideia.id, `Guardada no banco de ideias de ${nomeCliente(ideia.cliente_id)}.`),
       onError: falhou,
     });
   }
@@ -130,6 +139,9 @@ export function RevisaoModal({ fila, inicio = 0, nomeCliente, onClose }: Props) 
         )}
         <Button variant="ghost" className={ids.length > 1 ? '' : 'mr-auto'} onClick={() => void apagar()} disabled={ocupado}>
           <GlassIcon name="trash" className="h-4 w-4" /> Excluir
+        </Button>
+        <Button variant="ghost" onClick={() => void guardarNoBanco()} disabled={ocupado} title="Usar em outro momento">
+          <GlassIcon name="archive" className="h-4 w-4" /> Guardar no banco
         </Button>
         <Button variant="secondary" onClick={() => setEdicao('editar')}><GlassIcon name="pencil" className="h-4 w-4" /> Editar</Button>
         {isAdmin ? (

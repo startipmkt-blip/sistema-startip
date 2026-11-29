@@ -12,6 +12,7 @@ import { semanasRotuladas } from '@/modules/gestao-conteudo/lib/semanas';
 import { baixarPdfLinhaEditorial } from '@/modules/gestao-conteudo/lib/pdfLinhaEditorial';
 import type { ClienteGestao } from '@/modules/gestao-conteudo/utils';
 import { IdeiaFormModal } from './IdeiaFormModal';
+import { perguntaGuardar, useGuardarNoBanco } from '@/modules/gestao-conteudo/api/bancoIdeiasApi';
 import { RevisaoModal } from './revisao/RevisaoModal';
 import { PedidoRevisao } from './revisao/PedidoRevisao';
 import { useAuth } from '@/shared/auth/AuthProvider';
@@ -47,6 +48,7 @@ export function LinhaEditorial({ cliente, mes, ideias }: Props) {
   const noDesigner = useIdeiasNoDesigner(ideias.map((i) => i.id)).data;
   const lembrar = useLembrarIdeias();
   const excluir = useExcluirIdeia();
+  const guardar = useGuardarNoBanco();
   const recolher = useRecolherIdeia();
   const mover = useMoverIdeia();
   const pilaresQ = pilaresEditoriais.useLista();
@@ -290,6 +292,9 @@ export function LinhaEditorial({ cliente, mes, ideias }: Props) {
                           )}
                           <button onClick={() => setForm({ ideia: i, semana: i.semana })} className="rounded p-1 text-slate-400 hover:bg-white/10" title="Editar" aria-label="Editar">
                             <GlassIcon name="pencil" className="h-3.5 w-3.5" />
+                          </button>
+                          <button onClick={async () => { if (await confirmar(perguntaGuardar(i, Boolean(noDesigner?.has(i.id))))) guardar.mutate(i, { onSuccess: () => ok('Guardada no banco de ideias.'), onError: erro }); }} className="rounded p-1 text-slate-400 hover:bg-white/10" title="Guardar no banco de ideias" aria-label="Guardar no banco de ideias">
+                            <GlassIcon name="archive" className="h-3.5 w-3.5" />
                           </button>
                           <button onClick={async () => { if (await confirmar(`Excluir "${i.titulo}"?`)) excluir.mutate(i.id); }} className="rounded p-1 text-slate-400 hover:bg-red-500/10 hover:text-red-400" title="Excluir" aria-label="Excluir">
                             <GlassIcon name="trash" className="h-3.5 w-3.5" />

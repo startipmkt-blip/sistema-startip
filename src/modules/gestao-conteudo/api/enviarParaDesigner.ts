@@ -16,7 +16,7 @@ function tipoDaIdeia(formato: string): DesignerTipo {
 }
 
 /** Briefing interno para o designer: descrição, direção criativa e cenas (nada disso vai ao cliente). */
-function briefingDaIdeia(i: Ideia): string {
+export function briefingDaIdeia(i: Pick<Ideia, 'descricao' | 'como_aplicar' | 'cenas'>): string {
   const partes: string[] = [];
   const desc = textoPuro(i.descricao).trim();
   if (desc) partes.push(desc);

@@ -166,6 +166,14 @@ export function BancoIdeias({ clienteId, mes, ideias, carregando }: {
         <p className="text-xs text-slate-400">{FORMATO_LABEL[i.formato] ?? i.formato}</p>
       </div>
       {i.descricao && <p className="line-clamp-4 whitespace-pre-line text-xs text-slate-300"><Linkify texto={textoPuro(i.descricao)} /></p>}
+      {(textoPuro(i.dados?.como_aplicar).trim() || (i.dados?.cenas?.length ?? 0) > 0) && (
+        <details className="text-xs text-slate-300">
+          <summary className="cursor-pointer font-semibold text-brand-300">Ver como aplicar e cenas</summary>
+          <p className="mt-1 whitespace-pre-line">{textoPuro(i.dados?.como_aplicar)}</p>
+          {i.dados?.cenas?.map((c, n) => <p key={n} className="mt-1">Cena {n + 1}: {c.acontece}{c.fala ? ` · Fala: ${c.fala}` : ''}</p>)}
+        </details>
+      )}
+      {i.dados?.mes_origem && <p className="text-xs text-slate-400">Veio da linha editorial de {mesLabel(i.dados.mes_origem)}.</p>}
       {(i.anexos ?? []).length > 0 && (
         <div className="flex flex-wrap gap-1.5">
           {i.anexos.slice(0, 4).map((a) => <MiniaturaAnexo key={a.path} anexo={a} className="h-12 w-12" />)}
