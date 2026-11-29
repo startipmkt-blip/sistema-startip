@@ -97,7 +97,30 @@ export interface Ideia {
   como_aplicar?: string;
   cenas?: CenaIdeia[];
   inspiracao_id?: string | null;
+  // Revisão interna (migration 0096). O cliente nunca vê.
+  revisao: Revisao;
+  revisao_obs: string;
+  revisao_motivos: string[];
+  revisao_prazo: string | null;
+  revisao_em: string | null;
+  devolutiva_em: string | null;
+  substitui_id?: string | null;
 }
+
+export type Revisao = 'para_revisar' | 'alteracao' | 'ajustada' | 'aprovada' | 'reprovada';
+
+export const REVISAO: Record<Revisao, { label: string; tone: 'slate' | 'amber' | 'green' | 'red' | 'blue' }> = {
+  para_revisar: { label: 'Para revisar',      tone: 'blue'  },
+  alteracao:    { label: 'Alteração pedida',  tone: 'amber' },
+  ajustada:     { label: 'Ajustada · revisar', tone: 'blue' },
+  aprovada:     { label: 'Aprovada',          tone: 'green' },
+  reprovada:    { label: 'Reprovada',         tone: 'red'   },
+};
+
+export const MOTIVOS_REVISAO = [
+  'Fora do tom da marca', 'Ideia repetida', 'Falta referência', 'Detalhar as cenas',
+  'Texto ou ortografia', 'Não combina com o cliente', 'Formato inadequado',
+];
 
 export interface CenaIdeia {
   acontece: string;
@@ -110,16 +133,14 @@ export interface CenaIdeia {
 export const SEMANA_EXTRA = 6;
 
 export type IdeiaForm = Pick<Ideia, 'titulo' | 'descricao' | 'formato' | 'semana' | 'dia_postagem'>
-  & Partial<Pick<Ideia, 'pilar_id' | 'plataformas' | 'funil' | 'como_aplicar' | 'cenas' | 'inspiracao_id'>>;
+  & Partial<Pick<Ideia, 'pilar_id' | 'plataformas' | 'funil' | 'como_aplicar' | 'cenas' | 'inspiracao_id' | 'substitui_id'>>;
 
 export const STATUS_IDEIA: Record<StatusIdeia, { label: string; emoji: string; tone: 'slate' | 'amber' | 'green' | 'red' }> = {
   rascunho:  { label: 'Rascunho',            emoji: '📝', tone: 'slate' },
   enviada:   { label: 'Aguardando cliente',  emoji: '📤', tone: 'amber' },
-  aprovada:  { label: 'Aprovada',            emoji: '✅', tone: 'green' },
-  reprovada: { label: 'Reprovada',           emoji: '↩️', tone: 'red'   },
+  aprovada:  { label: 'Cliente aprovou',     emoji: '✅', tone: 'green' },
+  reprovada: { label: 'Cliente reprovou',    emoji: '↩️', tone: 'red'   },
 };
-
-export const STATUS_IDEIA_ORDEM: StatusIdeia[] = ['rascunho', 'enviada', 'reprovada', 'aprovada'];
 
 /** Texto enviado ao cliente com o link para aprovar as ideias do mês. */
 export function mensagemIdeias(p: { clienteNome: string; mes: string; qtd: number; link: string }): string {

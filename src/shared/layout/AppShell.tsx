@@ -9,6 +9,7 @@ import { CommandPalette } from '@/shared/layout/CommandPalette';
 import { PwaInstallHint } from '@/shared/layout/PwaInstallHint';
 import { useAuth } from '@/shared/auth/AuthProvider';
 import { AlertasAoVivo } from '@/modules/alertas/components/AlertasAoVivo';
+import { AvisoIdeias } from '@/modules/gestao-conteudo/components/revisao/AvisoIdeias';
 
 // Casca da aplicação interna (equipe). Desktop (lg+): menu lateral fixo.
 // Celular/tablet: barra de navegação inferior + menu completo em gaveta.
@@ -42,6 +43,7 @@ export function AppShell() {
       <PwaInstallHint />
       <AlertasAoVivo />
       <DesignerOciosoAviso />
+      <AvisoIdeias />
     </div>
   );
 }

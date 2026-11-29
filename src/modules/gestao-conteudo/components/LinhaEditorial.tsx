@@ -7,11 +7,14 @@ import {
 } from '@/modules/gestao-conteudo/api/ideiasApi';
 import { useEnviarParaDesigner, useIdeiasNoDesigner } from '@/modules/gestao-conteudo/api/enviarParaDesigner';
 import { pilaresEditoriais } from '@/modules/gestao-conteudo/api/pilaresApi';
-import { SEMANA_EXTRA, STATUS_IDEIA, mesLabel, type Ideia, type StatusIdeia } from '@/modules/gestao-conteudo/types';
+import { REVISAO, SEMANA_EXTRA, STATUS_IDEIA, mesLabel, type Ideia, type StatusIdeia } from '@/modules/gestao-conteudo/types';
 import { semanasRotuladas } from '@/modules/gestao-conteudo/lib/semanas';
 import { baixarPdfLinhaEditorial } from '@/modules/gestao-conteudo/lib/pdfLinhaEditorial';
 import type { ClienteGestao } from '@/modules/gestao-conteudo/utils';
 import { IdeiaFormModal } from './IdeiaFormModal';
+import { RevisaoModal } from './revisao/RevisaoModal';
+import { PedidoRevisao } from './revisao/PedidoRevisao';
+import { useAuth } from '@/shared/auth/AuthProvider';
 import { GlassIcon } from '@/shared/ui/GlassIcon';
 import { confirmar } from '@/shared/ui/ConfirmDialog';
 import { PLATAFORMAS } from '@/shared/ui/form/FormKit';
@@ -47,12 +50,15 @@ export function LinhaEditorial({ cliente, mes, ideias }: Props) {
   const recolher = useRecolherIdeia();
   const mover = useMoverIdeia();
   const pilaresQ = pilaresEditoriais.useLista();
+  const { isAdmin } = useAuth();
 
   const [selecionadas, setSelecionadas] = useState<string[]>([]);
   const [form, setForm] = useState<{ ideia?: Ideia; semana: number } | null>(null);
   const [aviso, setAviso] = useState<{ tipo: 'ok' | 'erro'; texto: string } | null>(null);
   const [arrastando, setArrastando] = useState<string | null>(null);
   const [alvo, setAlvo] = useState<number | null>(null);
+  const [revisando, setRevisando] = useState<{ fila: string[]; inicio: number } | null>(null);
+  const [verReprovadas, setVerReprovadas] = useState(false);
 
   const pilares = useMemo(() => new Map((pilaresQ.data ?? []).map((p) => [p.id, p])), [pilaresQ.data]);
   const semanas = useMemo(() => semanasRotuladas(mes), [mes]);
@@ -66,7 +72,14 @@ export function LinhaEditorial({ cliente, mes, ideias }: Props) {
 
   const link = cliente.central_slug ? linkAprovacaoIdeias(cliente.central_slug, mes) : null;
   const aguardando = ideias.filter((i) => i.status === 'enviada');
-  const enviaveis = ideias.filter((i) => ENVIAVEL.includes(i.status));
+  // Só ideia aprovada na revisão sai daqui (para o cliente ou para o designer).
+  const selecionavel = (i: Ideia) => i.revisao === 'aprovada' && (ENVIAVEL.includes(i.status) || !noDesigner?.has(i.id));
+  const aprovadasLivres = ideias.filter(selecionavel);
+  const marcadas = ideias.filter((i) => selecionadas.includes(i.id) && i.revisao === 'aprovada');
+  const paraCliente = marcadas.filter((i) => ENVIAVEL.includes(i.status));
+  const aRevisar = ideias.filter((i) => i.revisao === 'ajustada' || i.revisao === 'para_revisar');
+  const reprovadas = ideias.filter((i) => i.revisao === 'reprovada');
+  const noQuadro = ideias.filter((i) => i.revisao !== 'reprovada');
   const total = ideias.length;
   const pct = (s: StatusIdeia) => (total ? Math.round((ideias.filter((i) => i.status === s).length / total) * 100) : 0);
 
@@ -78,16 +91,16 @@ export function LinhaEditorial({ cliente, mes, ideias }: Props) {
   }
 
   async function enviarSelecionadas() {
-    if (!(await confirmar(`Enviar ${selecionadas.length} item(ns) para aprovação no WhatsApp de ${cliente.nome}?`))) return;
+    if (!(await confirmar(`Enviar ${paraCliente.length} item(ns) para aprovação no WhatsApp de ${cliente.nome}?`))) return;
     setAviso(null);
     enviar.mutate(
-      { clienteId: cliente.id, clienteNome: cliente.nome, slug: cliente.central_slug, mes, ids: selecionadas },
+      { clienteId: cliente.id, clienteNome: cliente.nome, slug: cliente.central_slug, mes, ids: paraCliente.map((i) => i.id) },
       { onSuccess: () => { setSelecionadas([]); ok('Enviado! O cliente recebeu o link da linha editorial no WhatsApp.'); }, onError: erro },
     );
   }
 
   async function enviarDesigner() {
-    const itens = ideias.filter((i) => selecionadas.includes(i.id));
+    const itens = marcadas;
     if (!(await confirmar(`Enviar ${itens.length} item(ns) como demanda para o Gabriel (designer)?`))) return;
     setAviso(null);
     paraDesigner.mutate(
@@ -118,7 +131,7 @@ export function LinhaEditorial({ cliente, mes, ideias }: Props) {
       await baixarPdfLinhaEditorial({
         clienteNome: cliente.nome,
         mes,
-        grupos: quadros.map((q) => ({ titulo: q.titulo, periodo: q.periodoLongo, itens: ideias.filter((i) => quadroDe(i) === q.numero) })),
+        grupos: quadros.map((q) => ({ titulo: q.titulo, periodo: q.periodoLongo, itens: noQuadro.filter((i) => quadroDe(i) === q.numero) })),
         pilarNome: (id) => (id ? pilares.get(id)?.nome ?? '' : ''),
       });
     } catch (e) { erro(e); }
@@ -153,6 +166,11 @@ export function LinhaEditorial({ cliente, mes, ideias }: Props) {
       </div>
 
       <div className="flex flex-wrap items-center gap-2">
+        {isAdmin && aRevisar.length > 0 && (
+          <Button size="sm" onClick={() => setRevisando({ fila: aRevisar.map((i) => i.id), inicio: 0 })}>
+            <GlassIcon name="eye" className="h-4 w-4" /> Revisar em sequência ({aRevisar.length})
+          </Button>
+        )}
         <Button variant="secondary" size="sm" disabled={!link}
           onClick={() => { if (link) { void navigator.clipboard.writeText(link).then(() => ok('Link de aprovação copiado.'), () => ok(link)); } }}>
           <GlassIcon name="link" className="h-4 w-4" /> Copiar link
@@ -160,22 +178,23 @@ export function LinhaEditorial({ cliente, mes, ideias }: Props) {
         <Button variant="secondary" size="sm" onClick={lembrarAgora} disabled={aguardando.length === 0 || lembrar.isPending || !cliente.whatsapp_chat_id}>
           <GlassIcon name="alarm" className="h-4 w-4" /> {lembrar.isPending ? 'Enviando…' : `Lembrar cliente (${aguardando.length})`}
         </Button>
-        <Button size="sm" onClick={enviarSelecionadas} disabled={selecionadas.length === 0 || enviar.isPending || !cliente.whatsapp_chat_id}
+        <Button variant="secondary" size="sm" onClick={enviarSelecionadas} disabled={paraCliente.length === 0 || enviar.isPending || !cliente.whatsapp_chat_id}
           title={!cliente.whatsapp_chat_id ? 'Cliente sem WhatsApp cadastrado' : undefined}>
-          <GlassIcon name="send" className="h-4 w-4" /> {enviar.isPending ? 'Enviando…' : `Enviar para aprovação (${selecionadas.length})`}
+          <GlassIcon name="send" className="h-4 w-4" /> {enviar.isPending ? 'Enviando…' : `Enviar p/ cliente (${paraCliente.length})`}
         </Button>
-        <Button variant="secondary" size="sm" onClick={enviarDesigner} disabled={selecionadas.length === 0 || paraDesigner.isPending}>
-          <GlassIcon name="palette" className="h-4 w-4" /> {paraDesigner.isPending ? 'Enviando…' : `Enviar p/ designer (${selecionadas.length})`}
+        <Button variant="secondary" size="sm" onClick={enviarDesigner} disabled={marcadas.length === 0 || paraDesigner.isPending}>
+          <GlassIcon name="palette" className="h-4 w-4" /> {paraDesigner.isPending ? 'Enviando…' : `Enviar p/ designer (${marcadas.length})`}
         </Button>
-        {enviaveis.length > 0 && (
-          <button className="text-xs font-semibold text-brand-300 hover:underline" onClick={() => setSelecionadas(enviaveis.map((i) => i.id))}>
-            Selecionar pendentes de envio ({enviaveis.length})
+        {aprovadasLivres.length > 0 && (
+          <button className="text-xs font-semibold text-brand-300 hover:underline" onClick={() => setSelecionadas(aprovadasLivres.map((i) => i.id))}>
+            Selecionar aprovadas ({aprovadasLivres.length})
           </button>
         )}
         {selecionadas.length > 0 && (
           <button className="text-xs text-slate-400 hover:underline" onClick={() => setSelecionadas([])}>Limpar seleção</button>
         )}
-        <div className="ml-auto flex items-center gap-3 text-xs font-semibold text-slate-300" title="Aprovados · aguardando o cliente · reprovados">
+        <div className="ml-auto flex items-center gap-3 text-xs font-semibold text-slate-300" title="Resposta do cliente: aprovados · aguardando · reprovados">
+          <span className="font-normal text-slate-400">Cliente:</span>
           <span className="flex items-center gap-1"><span className="h-2 w-2 rounded-full bg-emerald-500" /> {pct('aprovada')}%</span>
           <span className="flex items-center gap-1"><span className="h-2 w-2 rounded-full bg-amber-500" /> {pct('enviada')}%</span>
           <span className="flex items-center gap-1"><span className="h-2 w-2 rounded-full bg-red-500" /> {pct('reprovada')}%</span>
@@ -193,7 +212,7 @@ export function LinhaEditorial({ cliente, mes, ideias }: Props) {
 
       <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
         {quadros.map((q) => {
-          const itens = ideias.filter((i) => quadroDe(i) === q.numero);
+          const itens = noQuadro.filter((i) => quadroDe(i) === q.numero);
           return (
             <section
               key={q.numero}
@@ -217,7 +236,7 @@ export function LinhaEditorial({ cliente, mes, ideias }: Props) {
                   const pilar = i.pilar_id ? pilares.get(i.pilar_id) : undefined;
                   const formato = FORMATO_CHIP[i.formato] ?? FORMATO_CHIP.reels;
                   const st = STATUS_IDEIA[i.status];
-                  const podeSelecionar = ENVIAVEL.includes(i.status);
+                  const podeSelecionar = selecionavel(i);
                   const marcada = selecionadas.includes(i.id);
                   const plataforma = PLATAFORMAS.find((p) => p.id === (i.plataformas ?? [])[0]);
                   return (
@@ -243,18 +262,20 @@ export function LinhaEditorial({ cliente, mes, ideias }: Props) {
                           {(i.plataformas ?? []).length > 0 && plataforma && <GlassIcon name={plataforma.icone ?? 'globe'} className="h-4 w-4" title={(i.plataformas ?? []).join(', ')} />}
                         </span>
                       </div>
-                      <button type="button" onClick={() => setForm({ ideia: i, semana: i.semana })} className="mt-2 block w-full text-left text-sm font-semibold text-slate-100 hover:text-brand-300">
+                      <button type="button" onClick={() => setRevisando({ fila: [i.id], inicio: 0 })} className="mt-2 block w-full text-left text-sm font-semibold text-slate-100 hover:text-brand-300">
                         {i.titulo}
                       </button>
                       {i.descricao && <p className="mt-0.5 line-clamp-2 text-xs text-slate-400">{textoPuro(i.descricao)}</p>}
                       {i.status === 'reprovada' && i.justificativa && (
                         <p className="mt-1.5 rounded-lg bg-red-500/10 p-1.5 text-xs text-red-300"><strong>O cliente pediu:</strong> {i.justificativa}</p>
                       )}
+                      <div className="mt-1.5 empty:hidden"><PedidoRevisao ideia={i} compacto /></div>
                       <div className="mt-2 flex items-center gap-1.5 border-t border-white/[0.06] pt-2">
                         {podeSelecionar && (
-                          <input type="checkbox" checked={marcada} onChange={() => alternar(i.id)} aria-label="Selecionar para enviar ao cliente" />
+                          <input type="checkbox" checked={marcada} onChange={() => alternar(i.id)} aria-label="Selecionar para enviar" />
                         )}
-                        <Badge tone={st.tone}>{st.label}</Badge>
+                        <Badge tone={REVISAO[i.revisao].tone}>{REVISAO[i.revisao].label}</Badge>
+                        {i.status !== 'rascunho' && <Badge tone={st.tone}>{st.label}</Badge>}
                         {noDesigner?.has(i.id) && (
                           <span className="inline-flex items-center gap-1 rounded-md bg-pink-500/10 px-1.5 py-0.5 text-[11px] font-semibold text-pink-300" title="Já virou demanda do designer">
                             <GlassIcon name="palette" className="h-3 w-3" /> No designer
@@ -286,6 +307,28 @@ export function LinhaEditorial({ cliente, mes, ideias }: Props) {
           );
         })}
       </div>
+
+      {reprovadas.length > 0 && (
+        <div className="rounded-2xl border border-white/10 p-3">
+          <button className="text-xs font-semibold text-slate-300 hover:underline" aria-expanded={verReprovadas} onClick={() => setVerReprovadas((v) => !v)}>
+            {verReprovadas ? 'Esconder' : 'Ver'} reprovadas ({reprovadas.length})
+          </button>
+          {verReprovadas && (
+            <div className="mt-2 grid gap-2 md:grid-cols-2 xl:grid-cols-3">
+              {reprovadas.map((i) => (
+                <button key={i.id} type="button" onClick={() => setRevisando({ fila: [i.id], inicio: 0 })} className="space-y-1.5 rounded-xl border border-white/10 p-3 text-left hover:border-brand-400">
+                  <div className="text-sm font-semibold text-slate-100">{i.titulo}</div>
+                  <PedidoRevisao ideia={i} compacto />
+                </button>
+              ))}
+            </div>
+          )}
+        </div>
+      )}
+
+      {revisando && (
+        <RevisaoModal {...revisando} nomeCliente={() => cliente.nome} onClose={() => setRevisando(null)} />
+      )}
 
       {total === 0 && (
         <Card className="p-5 text-center text-sm text-slate-400">

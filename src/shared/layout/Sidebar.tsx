@@ -5,6 +5,7 @@ import { navGrupos, moduloKey, type NavItem } from '@/shared/layout/navigation';
 import { useAuth } from '@/shared/auth/AuthProvider';
 import { BrandMark } from '@/shared/ui/BrandMark';
 import { GlassIcon } from '@/shared/ui/GlassIcon';
+import { useAvisosIdeias } from '@/modules/gestao-conteudo/components/revisao/useAvisosIdeias';
 
 interface Props {
   aberto: boolean;
@@ -13,6 +14,7 @@ interface Props {
 
 export function Sidebar({ aberto, onFechar }: Props) {
   const { isEquipe, podeAcessar, profile, isAdmin, signOut } = useAuth();
+  const avisoIdeias = useAvisosIdeias();
 
   // Gaveta aberta: Esc fecha e o conteúdo atrás não rola junto com o dedo.
   useEffect(() => {
@@ -60,6 +62,11 @@ export function Sidebar({ aberto, onFechar }: Props) {
                     <>
                       <GlassIcon name={item.icon} tone={isActive ? 'brand' : 'slate'} className="h-[18px] w-[18px]" />
                       <span className="truncate">{item.label}</span>
+                      {item.to === '/gestao-conteudo' && avisoIdeias && (
+                        <span title={avisoIdeias.texto} className="ml-auto min-w-[1.25rem] rounded-full bg-red-600 px-1.5 py-0.5 text-center text-[11px] font-bold leading-none text-[#ffffff]">
+                          {avisoIdeias.total > 99 ? '99+' : avisoIdeias.total}
+                        </span>
+                      )}
                     </>
                   )}
                 </NavLink>

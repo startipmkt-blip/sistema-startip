@@ -11,7 +11,8 @@ export const demoUsuarios: Profile[] = [
   { id: 'u-socio2', nome: 'Sócio 2', tipo: 'equipe', papel: 'admin', cargo: 'Sócio', permissoes: [], status: 'ativo', cliente_id: null, created_at: '2025-01-01T10:00:00Z' },
   { id: 'u-trafego', nome: 'Gestor de Tráfego', tipo: 'equipe', papel: 'operador', cargo: 'Gestor de tráfego pago', permissoes: ['clientes', 'area-cliente', 'onboarding', 'demandas'], status: 'ativo', cliente_id: null, created_at: '2025-06-01T10:00:00Z' },
   { id: 'u-designer', nome: 'Designer', tipo: 'equipe', papel: 'operador', cargo: 'Designer gráfico', permissoes: ['clientes', 'conteudo', 'aprovacao-conteudo', 'onboarding', 'demandas'], status: 'ativo', cliente_id: null, created_at: '2025-06-01T10:00:00Z' },
-  { id: 'u-pendente', nome: 'Novo Funcionário', tipo: 'equipe', papel: 'operador', cargo: 'Aguardando definição', permissoes: [], status: 'pendente', cliente_id: null, created_at: '2026-08-01T10:00:00Z' },
+  { id: 'u-conteudo', nome: 'Cheila (demo)', tipo: 'equipe', papel: 'operador', cargo: 'Social Media', permissoes: ['clientes', 'gestao-conteudo', 'demandas'], status: 'ativo', cliente_id: null, created_at: '2026-10-01T10:00:00Z' },
+  { id: 'u-pendente',nome: 'Novo Funcionário', tipo: 'equipe', papel: 'operador', cargo: 'Aguardando definição', permissoes: [], status: 'pendente', cliente_id: null, created_at: '2026-08-01T10:00:00Z' },
   // Usuário do tipo CLIENTE (acesso externo ao portal) — vinculado à Padaria (c1).
   { id: 'u-cliente1', nome: 'Padaria do Bairro (portal)', tipo: 'cliente', papel: null, cargo: null, permissoes: [], status: 'ativo', cliente_id: 'c1', created_at: '2025-11-10T10:00:00Z' },
 ];

@@ -1,5 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { supabase } from '@/shared/lib/supabaseClient';
+import { IS_DEMO } from '@/shared/lib/env';
 import { useAuth } from '@/shared/auth/AuthProvider';
 import { textoPuro } from '@/shared/ui/texto-rico/regras';
 import { semanasRotuladas } from '@/modules/gestao-conteudo/lib/semanas';
@@ -39,6 +40,8 @@ export function useEnviarParaDesigner() {
   const { profile } = useAuth();
   return useMutation({
     mutationFn: async (v: { clienteId: string; mes: string; itens: Ideia[] }): Promise<ResultadoEnvioDesigner> => {
+      if (v.itens.some((i) => i.revisao !== 'aprovada')) throw new Error('Só ideias aprovadas vão para o designer.');
+      if (IS_DEMO) return { criadas: v.itens.length, jaExistiam: 0 };
       // eslint-disable-next-line @typescript-eslint/no-explicit-any
       const db = (tabela: string) => (supabase.from as any)(tabela);
       const { data: gab } = await db('profiles').select('id').ilike('nome', `${DESIGNER_NOME}%`).limit(1);
@@ -80,6 +83,7 @@ export function useIdeiasNoDesigner(ids: string[]) {
     queryKey: ['designer', 'ideias-enviadas', ids],
     enabled: ids.length > 0,
     queryFn: async (): Promise<Set<string>> => {
+      if (IS_DEMO) return new Set();
       // eslint-disable-next-line @typescript-eslint/no-explicit-any
       const { data, error } = await (supabase.from as any)('designer_demandas').select('ideia_id').in('ideia_id', ids);
       if (error) throw error;

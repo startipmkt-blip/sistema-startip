@@ -12,11 +12,12 @@ const tabela = () => (supabase as any).from('ideias_conteudo');
 const TODOS = ['gestao-conteudo', 'ideias'] as const;
 
 // Modo Demonstração: ideias em memória, para a linha editorial funcionar sem banco.
-const demoIdeias: Ideia[] = [];
+export const demoIdeias: Ideia[] = [];
 function novaDemo(p: { clienteId: string; mes: string; dados: IdeiaForm }): Ideia {
   return {
     id: crypto.randomUUID(), cliente_id: p.clienteId, mes_referencia: p.mes, status: 'rascunho', justificativa: '',
     enviado_em: null, decidido_em: null, lembrete_em: null, lembretes_enviados: 0, created_at: new Date().toISOString(),
+    revisao: 'para_revisar', revisao_obs: '', revisao_motivos: [], revisao_prazo: null, revisao_em: null, devolutiva_em: null,
     ...p.dados,
   };
 }
@@ -30,7 +31,7 @@ export function useIdeiasDoMes(mes: string) {
   return useQuery({
     queryKey: [...TODOS, 'mes', mes] as const,
     queryFn: async (): Promise<Ideia[]> => {
-      if (IS_DEMO) return demoIdeias.filter((i) => i.mes_referencia === mes).sort((a, b) => a.semana - b.semana || a.created_at.localeCompare(b.created_at));
+      if (IS_DEMO) return demoIdeias.filter((i) => i.mes_referencia === mes).map((i) => ({ ...i })).sort((a, b) => a.semana - b.semana || a.created_at.localeCompare(b.created_at));
       const { data, error } = await tabela()
         .select('*')
         .eq('mes_referencia', mes)

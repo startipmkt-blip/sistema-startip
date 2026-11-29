@@ -22,6 +22,8 @@ interface Props {
   mes: string;
   ideia?: Ideia;
   semanaInicial?: number;
+  /** Ideia reprovada que este item novo vem substituir. */
+  substituiId?: string;
 }
 
 type Modo = 'zero' | 'inspiracao';
@@ -31,7 +33,7 @@ const VAZIO: IdeiaForm = {
   pilar_id: null, plataformas: ['instagram'], funil: null, como_aplicar: '', cenas: [], inspiracao_id: null,
 };
 
-export function IdeiaFormModal({ open, onClose, clienteId, mes, ideia, semanaInicial }: Props) {
+export function IdeiaFormModal({ open, onClose, clienteId, mes, ideia, semanaInicial, substituiId }: Props) {
   const salvar = useSalvarIdeia();
   const pilares = pilaresEditoriais.useLista();
   const listaInsp = inspiracoes.useLista();
@@ -79,7 +81,7 @@ export function IdeiaFormModal({ open, onClose, clienteId, mes, ideia, semanaIni
     if (!form.pilar_id) { setErro('Escolha o pilar editorial.'); return; }
     setErro(null);
     salvar.mutate(
-      { id: ideia?.id, clienteId, mes, dados: { ...form, titulo: form.titulo.trim() } },
+      { id: ideia?.id, clienteId, mes, dados: { ...form, titulo: form.titulo.trim(), ...(substituiId ? { substitui_id: substituiId } : {}) } },
       { onSuccess: onClose, onError: (e) => setErro(`Não foi possível salvar: ${(e as Error).message}`) },
     );
   }
