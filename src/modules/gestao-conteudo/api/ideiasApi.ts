@@ -56,13 +56,13 @@ export function useSalvarIdeia() {
     mutationFn: async (p: { id?: string; clienteId: string; mes: string; dados: IdeiaForm }) => {
       if (IS_DEMO) {
         const atual = p.id ? demoIdeias.find((i) => i.id === p.id) : undefined;
-        if (atual) Object.assign(atual, p.dados);
+        if (atual) Object.assign(atual, p.dados, { mes_referencia: p.mes });
         else demoIdeias.push(novaDemo(p));
         return;
       }
       const payload = { ...p.dados, dia_postagem: p.dados.dia_postagem || null };
       if (p.id) {
-        const { error } = await tabela().update(payload).eq('id', p.id);
+        const { error } = await tabela().update({ ...payload, mes_referencia: p.mes }).eq('id', p.id);
         if (error) throw error;
       } else {
         const { error } = await tabela().insert({

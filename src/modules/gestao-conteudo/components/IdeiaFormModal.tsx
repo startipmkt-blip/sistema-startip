@@ -1,11 +1,12 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useSalvarIdeia } from '@/modules/gestao-conteudo/api/ideiasApi';
 import { pilaresEditoriais } from '@/modules/gestao-conteudo/api/pilaresApi';
-import { SEMANA_EXTRA, type Ideia, type IdeiaForm } from '@/modules/gestao-conteudo/types';
+import { SEMANA_EXTRA, deslocarMes, mesLabel, type Ideia, type IdeiaForm } from '@/modules/gestao-conteudo/types';
 import { semanasRotuladas } from '@/modules/gestao-conteudo/lib/semanas';
 import { inspiracoes, formatoParaConteudo, rotuloFormato } from '@/modules/gestao-conteudo/inspiracoes/inspiracoesApi';
 import type { ConteudoTipo } from '@/modules/conteudo/types';
 import { GlassIcon } from '@/shared/ui/GlassIcon';
+import { toast } from '@/shared/ui/Toast';
 import { ImagemCapa } from '@/shared/ui/form/CapaUpload';
 import {
   Campo, Chips, EditorCenas, Escolha, FORMATOS_CONTEUDO, FUNIL, JanelaFormulario, OpcoesCartao,
@@ -41,12 +42,16 @@ export function IdeiaFormModal({ open, onClose, clienteId, mes, ideia, semanaIni
   const [modo, setModo] = useState<Modo>('zero');
   const [gerenciar, setGerenciar] = useState(false);
   const [erro, setErro] = useState<string | null>(null);
-  const semanas = useMemo(() => semanasRotuladas(mes), [mes]);
+  const mesOriginal = ideia?.mes_referencia ?? mes;
+  const [mesEscolhido, setMesEscolhido] = useState(mesOriginal);
+  const semanas = useMemo(() => semanasRotuladas(mesEscolhido), [mesEscolhido]);
+  const meses = useMemo(() => Array.from({ length: 19 }, (_, n) => deslocarMes(mesOriginal, n - 6)), [mesOriginal]);
 
   useEffect(() => {
     if (!open) return;
     setErro(null);
     setModo('zero');
+    setMesEscolhido(ideia?.mes_referencia ?? mes);
     setForm(ideia
       ? {
         titulo: ideia.titulo, descricao: ideia.descricao, formato: ideia.formato, semana: ideia.semana,
@@ -55,9 +60,20 @@ export function IdeiaFormModal({ open, onClose, clienteId, mes, ideia, semanaIni
         inspiracao_id: ideia.inspiracao_id ?? null,
       }
       : { ...VAZIO, semana: semanaInicial ?? 1 });
-  }, [open, ideia, semanaInicial]);
+  }, [open, ideia, semanaInicial, mes]);
 
   const set = <K extends keyof IdeiaForm>(k: K, v: IdeiaForm[K]) => setForm((f) => ({ ...f, [k]: v }));
+
+  function trocarMes(novo: string) {
+    const doMes = semanasRotuladas(novo).map((s) => s.numero);
+    setMesEscolhido(novo);
+    setForm((f) => ({
+      ...f,
+      // Mês com menos semanas: cai na última. A data de postagem não vale fora do mês dela.
+      semana: f.semana === SEMANA_EXTRA || doMes.includes(f.semana) ? f.semana : doMes[doMes.length - 1],
+      dia_postagem: f.dia_postagem?.startsWith(novo) ? f.dia_postagem : null,
+    }));
+  }
 
   const inspDisponiveis = (listaInsp.data ?? []).filter((i) => !i.arquivada && (i.cliente_id === null || i.cliente_id === clienteId));
 
@@ -81,12 +97,18 @@ export function IdeiaFormModal({ open, onClose, clienteId, mes, ideia, semanaIni
     if (!form.pilar_id) { setErro('Escolha o pilar editorial.'); return; }
     setErro(null);
     salvar.mutate(
-      { id: ideia?.id, clienteId, mes, dados: { ...form, titulo: form.titulo.trim(), ...(substituiId ? { substitui_id: substituiId } : {}) } },
-      { onSuccess: onClose, onError: (e) => setErro(`Não foi possível salvar: ${(e as Error).message}`) },
+      { id: ideia?.id, clienteId, mes: mesEscolhido, dados: { ...form, titulo: form.titulo.trim(), ...(substituiId ? { substitui_id: substituiId } : {}) } },
+      {
+        onSuccess: () => {
+          // Ela some do quadro aberto: o aviso diz para onde foi.
+          if (mesEscolhido !== mes) toast(`Ideia salva em ${mesLabel(mesEscolhido)}.`, 'sucesso');
+          onClose();
+        },
+        onError: (e) => setErro(`Não foi possível salvar: ${(e as Error).message}`) },
     );
   }
 
-  const [ano, mm] = mes.split('-');
+  const [ano, mm] = mesEscolhido.split('-');
   const pronto = Boolean(form.titulo.trim() && form.pilar_id);
 
   return (
@@ -170,7 +192,14 @@ export function IdeiaFormModal({ open, onClose, clienteId, mes, ideia, semanaIni
                   onChange={(e) => set('pilar_id', e.target.value || null)}
                 />
               </div>
-              <div className="grid gap-3 sm:grid-cols-2">
+              <div className="grid gap-3 sm:grid-cols-3">
+                <Campo label="Mês">
+                  <Escolha
+                    opcoes={meses.map((m) => ({ value: m, label: mesLabel(m) }))}
+                    value={mesEscolhido}
+                    onChange={(e) => trocarMes(e.target.value)}
+                  />
+                </Campo>
                 <Campo label="Semana">
                   <Escolha
                     opcoes={[...semanas.map((s) => ({ value: String(s.numero), label: `Semana ${s.numero}` })), { value: String(SEMANA_EXTRA), label: 'Conteúdo extra' }]}
