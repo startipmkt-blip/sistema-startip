@@ -130,6 +130,24 @@ export function useAtualizarLogoCliente() {
   });
 }
 
+// Arquivar usa o status 'inativo': nada é apagado, e as telas que filtram
+// por clientes ativos deixam de listar.
+export function useArquivarCliente() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async (params: { id: string; arquivar: boolean }) => {
+      const status = params.arquivar ? 'inativo' : 'ativo';
+      if (IS_DEMO) {
+        demoUpdateCliente(params.id, { status });
+        return;
+      }
+      const { error } = await supabase.from('clientes').update({ status } as never).eq('id', params.id);
+      if (error) throw error;
+    },
+    onSuccess: () => qc.invalidateQueries({ queryKey: clientesKeys.all }),
+  });
+}
+
 async function deleteCliente(id: string): Promise<void> {
   if (IS_DEMO) {
     demoDeleteCliente(id);

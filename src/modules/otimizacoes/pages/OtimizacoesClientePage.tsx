@@ -10,7 +10,7 @@ import { Select } from '@/shared/ui/Select';
 import { Spinner } from '@/shared/ui/Spinner';
 import { EmptyState } from '@/shared/ui/EmptyState';
 import { Badge } from '@/shared/ui/Badge';
-import { clientePorSlug } from '../clientes';
+import { useContasOtim } from '../api/contasApi';
 import {
   useOtimizacoesMes,
   useSalvarOtimizacao,
@@ -31,7 +31,8 @@ const rascunhoKey = (slug: string, data: string) => `otim_rascunho_${slug}_${dat
 
 export function OtimizacoesClientePage() {
   const { slug = '' } = useParams();
-  const cliente = clientePorSlug(slug);
+  const { data: contas, isLoading: carregandoContas } = useContasOtim();
+  const cliente = contas?.find((c) => c.slug === slug);
   const hoje = new Date();
   const [ano, setAno] = useState(hoje.getFullYear());
   const [mes, setMes] = useState(hoje.getMonth() + 1);
@@ -46,6 +47,10 @@ export function OtimizacoesClientePage() {
 
   const meses = useMemo(() => ultimosMeses(12), []);
   const mesLabel = `${MESES_PT[mes - 1]} ${ano}`;
+
+  if (carregandoContas) {
+    return <div className="flex justify-center p-10"><Spinner /></div>;
+  }
 
   if (!cliente) {
     return (

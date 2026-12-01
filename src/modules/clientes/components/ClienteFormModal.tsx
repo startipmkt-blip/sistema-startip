@@ -129,7 +129,7 @@ export function ClienteFormModal({ open, onClose, cliente, preencher }: Props) {
             options={[
               { value: 'prospect', label: 'Prospect' },
               { value: 'ativo', label: 'Ativo' },
-              { value: 'inativo', label: 'Inativo' },
+              { value: 'inativo', label: 'Arquivado' },
             ]}
             value={form.status}
             onChange={(e) => set('status', e.target.value as ClienteFormData['status'])}

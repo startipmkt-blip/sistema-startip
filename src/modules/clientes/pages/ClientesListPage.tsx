@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useClientes } from '@/modules/clientes/api/clientesApi';
 import { STATUS_LABEL, TIPO_NEGOCIO_LABEL, type ClienteStatus } from '@/modules/clientes/types';
+import { BotaoArquivar } from '@/modules/clientes/components/BotaoArquivar';
 import { StatusBadge } from '@/modules/clientes/components/StatusBadge';
 import { ClienteFormModal } from '@/modules/clientes/components/ClienteFormModal';
 import { PageHeader } from '@/shared/ui/PageHeader';
@@ -36,9 +37,11 @@ export function ClientesListPage() {
   const contagem = useMemo(() => {
     const c: Record<FiltroStatus, number> = { todos: lista.length, ativo: 0, prospect: 0, inativo: 0 };
     for (const cl of lista) c[cl.status] += 1;
+    c.todos -= c.inativo;
     return c;
   }, [lista]);
-  const visiveis = filtro === 'todos' ? lista : lista.filter((c) => c.status === filtro);
+  // Arquivados só aparecem na aba própria.
+  const visiveis = lista.filter((c) => (filtro === 'todos' ? c.status !== 'inativo' : c.status === filtro));
 
   const filtros: FiltroStatus[] = ['todos', 'ativo', 'prospect', 'inativo'];
 
@@ -74,7 +77,7 @@ export function ClientesListPage() {
             className={`rounded-full border px-3 py-1 text-xs font-semibold transition-colors ${
               filtro === f ? 'border-brand-500 bg-brand-500 text-white' : 'border-white/10 bg-white/[0.03] text-slate-300 hover:border-white/25'}`}
           >
-            {f === 'todos' ? 'Todos' : STATUS_LABEL[f]} · {contagem[f]}
+            {f === 'todos' ? 'Todos' : f === 'inativo' ? 'Arquivados' : STATUS_LABEL[f]} · {contagem[f]}
           </button>
         ))}
       </div>
@@ -87,7 +90,9 @@ export function ClientesListPage() {
         <Card className="p-6 text-sm text-red-400">Erro ao carregar clientes. Verifique a conexão com o Supabase.</Card>
       ) : visiveis.length === 0 ? (
         <Card className="p-12 text-center text-sm text-slate-400">
-          {busca ? 'Nenhum cliente encontrado para essa busca.' : lista.length ? 'Nenhum cliente com esse status.' : 'Nenhum cliente cadastrado ainda.'}
+          {busca && filtro === 'todos' && contagem.inativo > 0
+            ? 'Só há clientes arquivados com esse nome. Veja em “Arquivados”.'
+            : busca ? 'Nenhum cliente encontrado para essa busca.' : lista.length ? 'Nenhum cliente com esse status.' : 'Nenhum cliente cadastrado ainda.'}
         </Card>
       ) : (
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
@@ -123,9 +128,12 @@ export function ClientesListPage() {
 
               <div className="mt-auto flex items-center justify-between border-t border-white/[0.08] pt-3 mt-4">
                 <SinoLembretes clienteId={cliente.id} clienteNome={cliente.nome} />
-                <Link to={`/clientes/${cliente.id}`} className="text-xs font-semibold text-slate-400 group-hover:text-brand-300">
-                  Abrir →
-                </Link>
+                <span className="flex items-center gap-4">
+                  <BotaoArquivar cliente={cliente} compacto />
+                  <Link to={`/clientes/${cliente.id}`} className="text-xs font-semibold text-slate-400 group-hover:text-brand-300">
+                    Abrir →
+                  </Link>
+                </span>
               </div>
             </Card>
           ))}

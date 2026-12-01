@@ -1,7 +1,6 @@
 import { useMemo, useState } from 'react';
 import { useParams } from 'react-router-dom';
-import { useOtimizacoesPublicas } from '@/modules/otimizacoes/api/otimizacoesApi';
-import { clientePorSlug } from '@/modules/otimizacoes/clientes';
+import { useOtimizacoesPublicas, useNomePublico } from '@/modules/otimizacoes/api/otimizacoesApi';
 import { MESES_PT, fmtDia } from '@/modules/otimizacoes/utils';
 import { BrandMark } from '@/shared/ui/BrandMark';
 import { Spinner } from '@/shared/ui/Spinner';
@@ -20,9 +19,8 @@ export function OtimizacoesPublicaPage() {
     return Object.entries(grupos).sort(([a], [b]) => b.localeCompare(a));
   }, [data]);
 
-  const clienteNome = data && data.length > 0
-    ? (clientePorSlug(data[0].cliente_slug)?.nome ?? data[0].cliente_slug)
-    : null;
+  const { data: nome } = useNomePublico(token);
+  const clienteNome = nome ?? data?.[0]?.cliente_slug ?? null;
 
   return (
     <div className="min-h-screen bg-slate-950 text-slate-100">

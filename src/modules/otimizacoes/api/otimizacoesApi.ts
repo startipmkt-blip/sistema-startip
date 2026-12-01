@@ -177,6 +177,20 @@ export function useOtimizacoesPublicas(token: string | undefined) {
   });
 }
 
+export function useNomePublico(token: string | undefined) {
+  return useQuery({
+    queryKey: ['otimizacoes', 'publico-nome', token],
+    queryFn: async (): Promise<string | null> => {
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      const { data, error } = await (supabase as any).rpc('otimizacoes_nome_por_token', { p_token: token });
+      if (error) throw error;
+      return (data as string | null) ?? null;
+    },
+    enabled: !!token,
+    staleTime: 60_000,
+  });
+}
+
 // ============ Upload de prints ============
 
 export async function uploadPrint(clienteSlug: string, data: string, file: File): Promise<Anexo> {

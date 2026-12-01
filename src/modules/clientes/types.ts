@@ -22,7 +22,7 @@ export const SERVICO_OPTIONS = (
 export const STATUS_LABEL: Record<ClienteStatus, string> = {
   prospect: 'Prospect',
   ativo: 'Ativo',
-  inativo: 'Inativo',
+  inativo: 'Arquivado',
 };
 
 export const TIPO_NEGOCIO_LABEL: Record<TipoNegocio, string> = {

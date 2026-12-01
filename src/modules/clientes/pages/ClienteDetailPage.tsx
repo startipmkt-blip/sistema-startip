@@ -3,6 +3,7 @@ import { Link, useParams } from 'react-router-dom';
 import { useCliente } from '@/modules/clientes/api/clientesApi';
 import { useContasAnuncio } from '@/modules/clientes/api/contasApi';
 import { ClienteHeader } from '@/modules/clientes/components/ClienteHeader';
+import { BotaoArquivar } from '@/modules/clientes/components/BotaoArquivar';
 import { ClienteFormModal } from '@/modules/clientes/components/ClienteFormModal';
 import { ClienteWorkspace } from '@/modules/cliente-workspace/components/ClienteWorkspace';
 import { ScoreSaudeCard } from '@/modules/clientes/components/ScoreSaudeCard';
@@ -51,9 +52,12 @@ export function ClienteDetailPage() {
       <Card className="p-4 sm:p-6">
         <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between sm:gap-4">
           <ClienteHeader cliente={cliente} />
-          <Button variant="secondary" className="shrink-0" onClick={() => setEditando(true)}>
-            Editar
-          </Button>
+          <div className="flex shrink-0 gap-2">
+            <BotaoArquivar cliente={cliente} />
+            <Button variant="secondary" onClick={() => setEditando(true)}>
+              Editar
+            </Button>
+          </div>
         </div>
       </Card>
 
