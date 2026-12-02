@@ -12,7 +12,7 @@ export type Tocador = (typeof TOCADORES)[number];
 const db = supabase as any;
 
 // `demanda_id` = demandas gerais; `designer_demanda_id` = kanban do Designer.
-type FiltroRegistro = { demanda_id: string } | { designer_demanda_id: string } | { usuario_id: string };
+type FiltroRegistro = { demanda_id: string } | { designer_demanda_id: string };
 
 // Mesma conta do Timer do cronômetro: tempo total menos o tempo pausado.
 async function fecharRegistrosAbertos(filtro: FiltroRegistro): Promise<void> {
@@ -63,8 +63,8 @@ export async function iniciarTimerDemanda(
   if (uErr) throw uErr;
   if (!usuario) throw new Error(`"${tocador}" não está cadastrado no cronômetro.`);
 
-  // O cronômetro só mostra um timer aberto por pessoa: encerra o que estiver rodando.
-  await fecharRegistrosAbertos({ usuario_id: usuario.id });
+  // Uma pessoa pode tocar várias demandas ao mesmo tempo (ex.: o Claude faz um carrossel
+  // enquanto o designer edita um vídeo): só encerra timer aberto DESTA demanda, nunca o das outras.
   await fecharRegistrosAbertos({ [origem]: demanda.id } as FiltroRegistro);
 
   // Tipo de tarefa = título da demanda (cria se ainda não existir).

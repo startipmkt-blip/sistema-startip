@@ -31,14 +31,16 @@ async function lerEstado(): Promise<Estado> {
 
   const { data: u } = await db.from('usuarios').select('id').eq('nome', DESIGNER_NOME).maybeSingle();
   if (!u) return { rodando: true, desde: null }; // sem cadastro no cronômetro: não dá para medir
-  const { data: aberto, error: eB } = await db
-    .from('registros_tempo').select('pausado, inicio_pausa').eq('usuario_id', u.id).is('fim', null)
-    .order('inicio', { ascending: false }).limit(1).maybeSingle();
+  // Pode haver vários timers abertos (demandas em paralelo): basta um rodando para não estar ocioso.
+  const { data: abertos, error: eB } = await db
+    .from('registros_tempo').select('pausado, inicio_pausa').eq('usuario_id', u.id).is('fim', null);
   if (eB) return { rodando: true, desde: null };
-  if (aberto) {
-    return aberto.pausado && aberto.inicio_pausa
-      ? { rodando: false, desde: aberto.inicio_pausa }
-      : { rodando: true, desde: null };
+  const lista = (abertos ?? []) as { pausado: boolean | null; inicio_pausa: string | null }[];
+  if (lista.length > 0) {
+    if (lista.some((r) => !(r.pausado && r.inicio_pausa))) return { rodando: true, desde: null };
+    // Todos pausados: ocioso desde a pausa mais recente.
+    const maisRecente = lista.map((r) => r.inicio_pausa as string).sort().at(-1) as string;
+    return { rodando: false, desde: maisRecente };
   }
   const { data: ultimo, error: eC } = await db
     .from('registros_tempo').select('fim').eq('usuario_id', u.id).not('fim', 'is', null)
