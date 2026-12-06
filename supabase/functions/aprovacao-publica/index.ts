@@ -20,12 +20,10 @@
 // deno-lint-ignore-file no-explicit-any
 import { serve } from 'https://deno.land/std@0.224.0/http/server.ts';
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2.45.4';
+import { uazEnviarTexto } from '../_shared/uazapi.ts';
 
 const SUPABASE_URL = Deno.env.get('SUPABASE_URL') ?? '';
 const SERVICE_ROLE = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') ?? '';
-const ZAPI_INSTANCE_ID  = Deno.env.get('ZAPI_INSTANCE_ID') ?? '';
-const ZAPI_TOKEN        = Deno.env.get('ZAPI_TOKEN') ?? '';
-const ZAPI_CLIENT_TOKEN = Deno.env.get('ZAPI_CLIENT_TOKEN') ?? '';
 
 const CORS = {
   'Access-Control-Allow-Origin': '*',
@@ -46,14 +44,7 @@ async function avisarEquipe(sb: any, texto: string, tipo: 'reprovacao' | 'aprova
     const chat = cfg?.whatsapp_equipe?.trim();
     const ligado = tipo === 'aprovacao' ? cfg?.avisar_aprovacao !== false : cfg?.avisar_reprovacao;
     if (!ligado || !chat) return;
-    await fetch(`https://api.z-api.io/instances/${ZAPI_INSTANCE_ID}/token/${ZAPI_TOKEN}/send-text`, {
-      method: 'POST',
-      headers: {
-        'content-type': 'application/json',
-        ...(ZAPI_CLIENT_TOKEN ? { 'Client-Token': ZAPI_CLIENT_TOKEN } : {}),
-      },
-      body: JSON.stringify({ phone: chat, message: texto }),
-    });
+    await uazEnviarTexto(chat, texto);
   } catch (_e) { /* best effort */ }
 }
 

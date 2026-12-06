@@ -35,7 +35,7 @@ npm run preview
 |---|---|---|
 | Início | `/inicio` | Visão geral da agência (KPIs + demandas em aberto) |
 | Clientes | `/clientes` | Lista com busca + CRUD. Detalhe = **workspace estilo Notion**: "Materiais de referência" (Informações, Persona, ICP, Referências, Dores/mecanismo único) e "Fluxo de trabalho" (Funil, Mineração, Ideias, Pilares, Calendário editorial, Estrutura de Instagram, GMN), cada um um documento editável + contas de anúncio |
-| CRM | `/crm` | **CRM próprio da agência**: subpainéis Leads/Funil, **etapas personalizáveis** do funil, etiquetas, **conversas de WhatsApp** no lead (Z-API a plugar), export **Excel**/**PDF** |
+| CRM | `/crm` | **CRM próprio da agência**: subpainéis Leads/Funil, **etapas personalizáveis** do funil, etiquetas, **conversas de WhatsApp** no lead (uazapiGO), export **Excel**/**PDF** |
 | Financeiro | `/financeiro` | **Financeiro da agência**: MRR (quanto/quando cada cliente paga), despesas (assinaturas/parcelas), saldo e contas a pagar. Com CRUD. |
 | Área do Cliente | `/area-cliente` | Relatório mensal **por cliente** com a **Calculadora ROI/ROAS embutida** (import CSV do Meta / anexo PDF) |
 | Portal do cliente | `/portal` | **Acesso externo do cliente** (tipo=cliente): seus relatórios (com PDF do resumo), andamento, **aprovar conteúdo** e indicações privadas |

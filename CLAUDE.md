@@ -22,7 +22,7 @@ SaaS de gestão de agência de marketing: CRM WhatsApp integrado, gestão de cli
 | Forms | `useState` local + validação manual (sem react-hook-form) |
 | Backend | **Supabase** (Auth + Postgres + Storage + Edge Functions em Deno) |
 | Hospedagem | **Hostinger** (build estático Vite servido de `/public_html`) |
-| WhatsApp | **Z-API** (instância `E5EF9FE94EBB89DD03BE71D96C6E7A81`) |
+| WhatsApp | **uazapiGO** (cliente único em `supabase/functions/_shared/uazapi.ts`; a Z-API foi cancelada) |
 | IA | Ainda não integrada. Quando integrar: **Anthropic Claude** primeiro, **OpenAI** como fallback. |
 | PDFs | Ainda não temos. Preferência: `jsPDF` no front; `Puppeteer` em Edge Function só se necessário. |
 
@@ -113,8 +113,8 @@ O `crm_leads.is_grupo=true` + parser do nome (`^🌐\s+(.+?)\s*\|\s*(.+)$`) iden
 ## Integrações
 
 ### Ativas
-- **Supabase** — Auth (email/senha + Google OAuth), Postgres com RLS, Storage (`crm-media`), Edge Functions (`zapi-enviar`, `zapi-webhook`), Realtime
-- **Z-API** — WhatsApp: envio (text/image/audio/document/contact/poll/event/sticker/reaction/edit/delete/forward), webhooks (recebimento + status)
+- **Supabase** — Auth (email/senha + Google OAuth), Postgres com RLS, Storage (`crm-media`), Edge Functions (`zapi-enviar`, `uazapi-webhook`), Realtime
+- **uazapiGO** — WhatsApp: envio (text/image/audio/document/contact/poll/event/sticker/reaction/edit/delete/forward), webhook `uazapi-webhook` (recebimento + status). `zapi-enviar` e `zapi-grupo-metadata` mantêm o nome antigo só por compatibilidade com o front. Chats são guardados no formato legado (`<id>-group` / só dígitos); `uazNumero()`/`chatLegado()` convertem de/para o JID da uazapi.
 - **Google OAuth** — Login social via Supabase
 
 ### Roadmap (não integrado ainda)
@@ -137,10 +137,9 @@ Edge Functions (secrets via `supabase secrets set`):
 SUPABASE_URL
 SUPABASE_ANON_KEY
 SUPABASE_SERVICE_ROLE_KEY
-ZAPI_INSTANCE_ID
-ZAPI_TOKEN
-ZAPI_CLIENT_TOKEN
-ZAPI_WEBHOOK_TOKEN
+UAZAPI_URL
+UAZAPI_TOKEN
+UAZAPI_WEBHOOK_TOKEN
 # Roadmap:
 ANTHROPIC_API_KEY
 OPENAI_API_KEY

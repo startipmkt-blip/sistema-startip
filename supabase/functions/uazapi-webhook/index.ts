@@ -1,16 +1,27 @@
 // =============================================================
-// zapi-webhook — RECEBE mensagens da Z-API (com mídia + reply + reação).
+// uazapi-webhook — RECEBE eventos da uazapiGO (mensagens, mídia, reply, reação, status).
 // =============================================================
-// Detecta texto, imagem, áudio, documento, vídeo, sticker e reações.
-// Se for mídia, baixa a URL da Z-API (só é válida por 24h) e sobe pro
-// bucket crm-media do Supabase para termos posse do arquivo.
+// Configurar na instância (uazapiGO → Webhook), URL:
+//   https://<projeto>.supabase.co/functions/v1/uazapi-webhook?t=<UAZAPI_WEBHOOK_TOKEN>
+//   eventos: messages, messages_update   |   excluir: wasSentByApi NÃO precisa filtrar
+// A uazapi não assina o webhook. Autenticação em duas camadas: o segredo ?t= da
+// URL e, quando vier, o "token" da instância no corpo (comparado com UAZAPI_TOKEN).
+//
+// Detecta texto, imagem, áudio, documento, vídeo, sticker e reações. Se for
+// mídia, pede o arquivo em /message/download e sobe pro bucket crm-media do
+// Supabase para termos posse do arquivo.
+//
+// IDs de chat são convertidos para o formato legado do banco ("<id>-group" para
+// grupos, só dígitos para pessoas) — ver chatLegado() em _shared/uazapi.ts.
 // =============================================================
 
 // deno-lint-ignore-file no-explicit-any
 import { serve } from 'https://deno.land/std@0.224.0/http/server.ts';
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2.45.4';
+import { chatLegado, uazChamar, uazDigitos } from '../_shared/uazapi.ts';
 
-const TOKEN_ESPERADO = Deno.env.get('ZAPI_WEBHOOK_TOKEN') ?? '';
+const TOKEN_ESPERADO = Deno.env.get('UAZAPI_WEBHOOK_TOKEN') ?? '';
+const TOKEN_INSTANCIA = Deno.env.get('UAZAPI_TOKEN') ?? '';
 const SUPABASE_URL   = Deno.env.get('SUPABASE_URL') ?? '';
 const SERVICE_ROLE   = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') ?? '';
 
@@ -64,7 +75,7 @@ interface Extracao {
   // Conteúdo
   tipo: 'texto' | 'imagem' | 'audio' | 'documento' | 'video' | 'sticker' | 'reacao' | 'sistema';
   texto: string | null;              // texto ou legenda
-  midiaUrl: string | null;           // URL temporária da Z-API
+  temMidia: boolean;                 // o arquivo é baixado depois, por /message/download
   midiaMime: string | null;
   midiaNome: string | null;
   midiaDuracao: number | null;
@@ -75,93 +86,90 @@ interface Extracao {
   reacaoAlvoWaId: string | null;
 }
 
-function extrair(payload: any): Extracao {
-  const isGroup = payload?.isGroup === true;
-  const chatId = txt(payload?.phone) ?? txt(payload?.chatId) ?? txt(payload?.from);
-  const chatName = txt(payload?.chatName) ?? txt(payload?.contact?.name);
-  const senderName = txt(payload?.senderName) ?? txt(payload?.participantName);
-  const senderPhone =
-    txt(payload?.participantPhone) ??
-    txt(payload?.senderPhone) ??
-    (isGroup ? null : chatId);
+// Id "cru" do WhatsApp: a uazapi manda "id" como "<dono>:<messageid>" e "messageid" puro.
+function idCru(msg: any): string | null {
+  const v = txt(msg?.messageid) ?? txt(msg?.messageId) ?? txt(msg?.id);
+  return v ? v.split(':').pop() ?? v : null;
+}
 
-  // Em grupos, senderPhoto é a foto de QUEM ENVIOU (muda por mensagem) —
-  // pra foto do grupo em si, prioriza chatPicture / photo.
-  const fotoUrl = isGroup
-    ? (txt(payload?.chatPicture) ?? txt(payload?.photo) ?? txt(payload?.groupPicture) ?? null)
-    : (txt(payload?.senderPhoto) ?? txt(payload?.photo) ?? txt(payload?.chatPicture) ?? txt(payload?.profilePic) ?? null);
+const TIPOS: [string, Extracao['tipo']][] = [
+  ['reaction', 'reacao'], ['sticker', 'sticker'], ['image', 'imagem'], ['video', 'video'],
+  ['ptt', 'audio'], ['audio', 'audio'], ['document', 'documento'],
+];
+
+function extrair(payload: any): Extracao {
+  const msg: any = payload?.message ?? {};
+  const chat: any = payload?.chat ?? {};
+  const jid = txt(msg?.chatid) ?? txt(chat?.wa_chatid) ?? '';
+  const isGroup = msg?.isGroup === true || jid.endsWith('@g.us');
+  const fromMe = msg?.fromMe === true;
+  const chatId = jid ? chatLegado(jid) : null;
+
+  const senderName = txt(msg?.senderName);
+  const senderPhone = isGroup
+    ? (uazDigitos(msg?.sender_pn) ?? uazDigitos(msg?.sender))
+    : chatId;
+
+  // Em grupos, a foto do chat é a do grupo (não a de quem escreveu).
+  const fotoUrl = txt(chat?.imagePreview) ?? txt(chat?.image) ?? null;
+  const chatName = isGroup
+    ? (txt(chat?.name) ?? txt(msg?.groupName))
+    : (txt(chat?.wa_contactName) ?? txt(chat?.name) ?? (fromMe ? null : senderName));
+
+  const content: any = msg?.content && typeof msg.content === 'object' ? msg.content : {};
+  const mtype = String(msg?.messageType ?? msg?.mediaType ?? '').toLowerCase();
+  const tipo = TIPOS.find(([k]) => mtype.includes(k))?.[1] ?? 'texto';
 
   const out: Extracao = {
-    chatId, chatName, isGroup, senderName, senderPhone, fotoUrl,
-    fromMe: payload?.fromMe === true,
-    waMessageId: txt(payload?.messageId) ?? txt(payload?.id),
-    tipo: 'texto',
-    texto: null, midiaUrl: null, midiaMime: null, midiaNome: null, midiaDuracao: null,
+    chatId, chatName, isGroup, senderName, senderPhone, fotoUrl, fromMe,
+    waMessageId: idCru(msg),
+    tipo,
+    texto: null, temMidia: false, midiaMime: null, midiaNome: null, midiaDuracao: null,
     quotedWaId: null, reacaoEmoji: null, reacaoAlvoWaId: null,
   };
 
-  // Detecta tipo. Z-API separa em blocos: text, image, audio, document,
-  // video, sticker, reaction, referencedMessage (reply).
-  if (payload?.reaction) {
-    out.tipo = 'reacao';
-    out.reacaoEmoji = txt(payload.reaction.value) ?? txt(payload.reaction);
-    out.reacaoAlvoWaId = txt(payload.reaction.referencedMessage?.messageId) ?? txt(payload.reaction.messageId);
-  } else if (payload?.image) {
-    out.tipo = 'imagem';
-    out.midiaUrl = txt(payload.image.imageUrl) ?? txt(payload.image.url);
-    out.midiaMime = txt(payload.image.mimeType) ?? 'image/jpeg';
-    out.texto = txt(payload.image.caption);
-  } else if (payload?.audio) {
-    out.tipo = 'audio';
-    out.midiaUrl = txt(payload.audio.audioUrl) ?? txt(payload.audio.url);
-    out.midiaMime = txt(payload.audio.mimeType) ?? 'audio/ogg';
-    out.midiaDuracao = typeof payload.audio.seconds === 'number' ? payload.audio.seconds : null;
-  } else if (payload?.document) {
-    out.tipo = 'documento';
-    out.midiaUrl = txt(payload.document.documentUrl) ?? txt(payload.document.url);
-    out.midiaMime = txt(payload.document.mimeType) ?? 'application/octet-stream';
-    out.midiaNome = txt(payload.document.fileName) ?? txt(payload.document.title);
-  } else if (payload?.video) {
-    out.tipo = 'video';
-    out.midiaUrl = txt(payload.video.videoUrl) ?? txt(payload.video.url);
-    out.midiaMime = txt(payload.video.mimeType) ?? 'video/mp4';
-    out.texto = txt(payload.video.caption);
-    out.midiaDuracao = typeof payload.video.seconds === 'number' ? payload.video.seconds : null;
-  } else if (payload?.sticker) {
-    out.tipo = 'sticker';
-    out.midiaUrl = txt(payload.sticker.stickerUrl) ?? txt(payload.sticker.url);
-    out.midiaMime = txt(payload.sticker.mimeType) ?? 'image/webp';
+  if (tipo === 'reacao') {
+    out.reacaoEmoji = txt(msg?.text) ?? (typeof msg?.content === 'string' ? txt(msg.content) : null);
+    out.reacaoAlvoWaId = (txt(msg?.reaction) ?? '').split(':').pop() || null;
+  } else if (tipo === 'texto') {
+    out.texto = txt(msg?.text) ?? (typeof msg?.content === 'string' ? txt(msg.content) : null) ?? null;
   } else {
-    // Texto simples
-    out.tipo = 'texto';
-    out.texto =
-      txt(payload?.text?.message) ??
-      txt(payload?.text) ??
-      txt(payload?.body) ??
-      txt(payload?.message?.text) ??
-      null;
+    out.temMidia = true;
+    out.texto = txt(msg?.text) ?? txt(content?.caption);
+    out.midiaMime = txt(content?.mimetype) ?? txt(msg?.mimetype) ??
+      ({ imagem: 'image/jpeg', audio: 'audio/ogg', video: 'video/mp4', sticker: 'image/webp', documento: 'application/octet-stream' } as any)[tipo] ?? null;
+    out.midiaNome = tipo === 'documento'
+      ? (txt(content?.fileName) ?? txt(msg?.fileName) ?? txt(content?.title) ?? txt(msg?.title))
+      : null;
+    const seg = Number(content?.seconds ?? msg?.seconds);
+    out.midiaDuracao = Number.isFinite(seg) && seg > 0 ? seg : null;
   }
 
-  // Reply (quote) — Z-API às vezes chama de referencedMessage.
-  out.quotedWaId =
-    txt(payload?.referencedMessage?.messageId) ??
-    txt(payload?.contextInfo?.stanzaId) ??
-    null;
+  // Reply (quote): a uazapi manda o id da mensagem citada em "quoted".
+  const q = txt(msg?.quoted);
+  out.quotedWaId = q ? (q.split(':').pop() || null) : null;
 
   return out;
 }
 
-// Baixa a mídia da URL da Z-API e sobe pro bucket crm-media.
+// Pede o arquivo à uazapi (/message/download) e sobe pro bucket crm-media.
 async function baixarESalvar(
   sb: any,
   dados: Extracao,
   leadId: string,
 ): Promise<{ path: string | null; nome: string | null }> {
-  if (!dados.midiaUrl) return { path: null, nome: null };
+  if (!dados.temMidia || !dados.waMessageId) return { path: null, nome: null };
   try {
-    const resp = await fetch(dados.midiaUrl);
+    const d = await uazChamar('/message/download', { id: dados.waMessageId });
+    if (!d.ok) return { path: null, nome: null };
+    const info: any = await d.json().catch(() => ({}));
+    const fileUrl = txt(info?.fileURL) ?? txt(info?.fileUrl);
+    if (!fileUrl || !/^https:\/\//i.test(fileUrl)) return { path: null, nome: null };
+    const resp = await fetch(fileUrl);
     if (!resp.ok) return { path: null, nome: null };
     const buf = new Uint8Array(await resp.arrayBuffer());
+    const mime = (txt(info?.mimetype) ?? dados.midiaMime ?? '').split(';')[0] || null;
+    if (mime) dados.midiaMime = mime;
     const ext = extPorMime(dados.midiaMime) || 'bin';
     const nome = dados.midiaNome ?? `whatsapp-${dados.tipo}-${Date.now()}.${ext}`;
     const path = `${leadId}/${crypto.randomUUID()}-${nome}`;
@@ -196,22 +204,23 @@ function extPorMime(mime: string | null): string | null {
 async function registrarAlerta(sb: any, payload: any, dados: Extracao): Promise<void> {
   // Grupos e contatos privados: o banco descarta privados que não foram cadastrados.
   if (!dados.chatId || !dados.waMessageId) return;
-  if (payload?.notification || payload?.isEdit === true || payload?.isNewsletter === true) return;
+  const msg: any = payload?.message ?? {};
+  if (msg?.edited === true || String(msg?.chatid ?? '').endsWith('@newsletter')) return;
   if (!['texto', 'imagem', 'audio', 'video', 'documento'].includes(dados.tipo)) return;
 
-  const m = Number(payload?.momment ?? payload?.moment ?? payload?.timestamp);
+  const m = Number(msg?.messageTimestamp);
   let ocorrido = Number.isFinite(m) && m > 0 ? new Date(m < 1e12 ? m * 1000 : m) : new Date();
   if (ocorrido.getTime() > Date.now() + 3600_000) ocorrido = new Date();
 
   const { error } = await sb.rpc('alertas_registrar_evento', {
-    p_instance: txt(payload?.instanceId) ?? Deno.env.get('ZAPI_INSTANCE_ID') ?? 'default',
+    p_instance: txt(payload?.instanceName) ?? txt(payload?.instance?.id) ?? txt(payload?.instance?.name) ?? 'uazapi',
     p_message_id: dados.waMessageId,
     p_chat_id: dados.chatId,
     p_chat_nome: dados.chatName,
     p_remetente_fone: dados.senderPhone,
     p_remetente_nome: dados.senderName,
     p_from_me: dados.fromMe,
-    p_from_api: payload?.fromApi === true,
+    p_from_api: msg?.wasSentByApi === true,
     p_tipo: dados.tipo,
     p_texto: dados.texto,
     p_ocorrido_em: ocorrido.toISOString(),
@@ -223,25 +232,9 @@ serve(async (req) => {
   if (req.method !== 'POST') return new Response('Method Not Allowed', { status: 405 });
 
   const url = new URL(req.url);
-  // Aceita o token em várias formas (Z-API muda entre versões / instâncias).
-  const token =
-    req.headers.get('X-Zapi-Token') ??
-    req.headers.get('x-zapi-token') ??
-    req.headers.get('Client-Token') ??
-    req.headers.get('client-token') ??
-    url.searchParams.get('t') ??
-    url.searchParams.get('token') ??
-    '';
+  const token = url.searchParams.get('t') ?? url.searchParams.get('token') ?? req.headers.get('x-webhook-token') ?? '';
   if (!tokenIgual(token, TOKEN_ESPERADO)) {
-    // Log detalhado pra diagnosticar em Invocations → o request
-    console.log('AUTH_FAIL', {
-      recebido_len: token.length,
-      esperado_len: TOKEN_ESPERADO.length,
-      recebido_preview: token.slice(0, 6),
-      esperado_preview: TOKEN_ESPERADO.slice(0, 6),
-      headers: Object.fromEntries(req.headers.entries()),
-      querystring: url.search,
-    });
+    console.log('AUTH_FAIL', { recebido_len: token.length, esperado_len: TOKEN_ESPERADO.length });
     return new Response('Unauthorized', { status: 401 });
   }
 
@@ -249,41 +242,41 @@ serve(async (req) => {
   try { payload = await req.json(); }
   catch { return new Response('Bad Request', { status: 400 }); }
 
-  // Antes de extrair, trata callbacks de "status" (entregue/lida/etc). A
-  // Z-API manda com type "MessageStatusCallback" ou campo "status".
-  // Mensagens recebidas (type "ReceivedCallback") também trazem
-  // status: "RECEIVED" — só o campo status não basta para classificar,
-  // senão toda mensagem nova é descartada como se fosse callback de status.
-  const temConteudo = !!(
-    payload?.text || payload?.image || payload?.audio || payload?.document ||
-    payload?.video || payload?.sticker || payload?.reaction || payload?.body
-  );
-  const isStatus =
-    payload?.type === 'MessageStatusCallback' ||
-    (typeof payload?.status === 'string' && payload?.type !== 'ReceivedCallback' && !temConteudo);
-  if (isStatus) {
+  // Segunda camada: a uazapi inclui o token da instância em cada evento.
+  if (TOKEN_INSTANCIA && typeof payload?.token === 'string' && !tokenIgual(payload.token, TOKEN_INSTANCIA)) {
+    console.log('AUTH_FAIL_INSTANCIA');
+    return new Response('Unauthorized', { status: 401 });
+  }
+
+  const evento = String(payload?.EventType ?? '');
+
+  // Atualização de status (entregue/lida/…).
+  if (evento === 'messages_update') {
     const sbs = createClient(SUPABASE_URL, SERVICE_ROLE, { auth: { persistSession: false } });
-    const waId: string | null = txt(payload?.ids?.[0]) ?? txt(payload?.messageId) ?? txt(payload?.id);
-    const bruto = String(payload?.status ?? '').toUpperCase();
-    // Mapa Z-API → nosso enum simples.
+    const ev: any = payload?.event ?? {};
+    const ids: string[] = (Array.isArray(ev?.MessageIDs) ? ev.MessageIDs : [])
+      .map((i: unknown) => (typeof i === 'string' ? i.split(':').pop() ?? i : '')).filter(Boolean);
+    const bruto = String(payload?.state ?? ev?.Type ?? '').toUpperCase();
+    // Mapa uazapi → nosso enum simples.
     const mapa: Record<string, string> = {
       SENT: 'enviada',
-      SERVER_ACK: 'enviada',
       DELIVERED: 'entregue',
-      DELIVERY_ACK: 'entregue',
-      RECEIVED: 'entregue',
       READ: 'lida',
       PLAYED: 'lida',
       FAILED: 'falhou',
       DELETED: 'apagada',
     };
     const status = mapa[bruto];
-    if (waId && status) {
-      await sbs.from('crm_mensagens').update({ status }).eq('wa_message_id', waId);
+    if (ids.length > 0 && status) {
+      await sbs.from('crm_mensagens').update({ status }).in('wa_message_id', ids);
     }
     return new Response(JSON.stringify({ ok: true, status }), {
       status: 200, headers: { 'content-type': 'application/json' },
     });
+  }
+
+  if (evento !== 'messages') {
+    return new Response(JSON.stringify({ ignored: true, reason: `evento ${evento || 'desconhecido'}` }), { status: 200 });
   }
 
   const dados = extrair(payload);
@@ -331,7 +324,7 @@ serve(async (req) => {
   const nadaPraSalvar = dados.tipo === 'texto' && !dados.texto;
   if (nadaPraSalvar) {
     // Sem conteúdo da conversa no log: só o formato do evento, para diagnóstico.
-    console.log('IGNORADO_SEM_TEXTO', { type: payload?.type, campos: Object.keys(payload ?? {}) });
+    console.log('IGNORADO_SEM_TEXTO', { tipo: payload?.message?.messageType, campos: Object.keys(payload?.message ?? {}) });
     return new Response(JSON.stringify({ ignored: true, reason: 'sem texto' }), { status: 200 });
   }
 

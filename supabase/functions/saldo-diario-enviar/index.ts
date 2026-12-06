@@ -1,6 +1,6 @@
 // =============================================================
 // saldo-diario-enviar — Job diário que consulta spend_cap - amount_spent
-// nas contas Meta ativas, monta o aviso e dispara via Z-API pros grupos.
+// nas contas Meta ativas, monta o aviso e dispara via uazapiGO pros grupos.
 //
 // POST { forcado?: boolean, cliente_id?: uuid }
 //   - forcado: ignora dias úteis e envia todos
@@ -10,12 +10,10 @@
 // deno-lint-ignore-file no-explicit-any
 import { serve } from 'https://deno.land/std@0.224.0/http/server.ts';
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2.45.4';
+import { uazEnviarTexto } from '../_shared/uazapi.ts';
 
 const SUPABASE_URL      = Deno.env.get('SUPABASE_URL') ?? '';
 const SERVICE_ROLE      = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') ?? '';
-const ZAPI_INSTANCE_ID  = Deno.env.get('ZAPI_INSTANCE_ID') ?? '';
-const ZAPI_TOKEN        = Deno.env.get('ZAPI_TOKEN') ?? '';
-const ZAPI_CLIENT_TOKEN = Deno.env.get('ZAPI_CLIENT_TOKEN') ?? '';
 const META_API_VER      = 'v20.0';
 
 const CORS = {
@@ -67,14 +65,8 @@ async function fetchGastoOntem(actId: string, token: string): Promise<number> {
 }
 
 async function enviarZapi(chatId: string, texto: string): Promise<any> {
-  const url = `https://api.z-api.io/instances/${ZAPI_INSTANCE_ID}/token/${ZAPI_TOKEN}/send-text`;
-  const headers: Record<string, string> = { 'content-type': 'application/json' };
-  if (ZAPI_CLIENT_TOKEN) headers['Client-Token'] = ZAPI_CLIENT_TOKEN;
-  const r = await fetch(url, {
-    method: 'POST', headers,
-    body: JSON.stringify({ phone: chatId, message: texto }),
-  });
-  return { ok: r.ok, status: r.status, body: await r.text().catch(() => '') };
+  const r = await uazEnviarTexto(chatId, texto);
+  return { ok: r.ok, status: r.status, body: r.erro ?? JSON.stringify(r.corpo ?? {}) };
 }
 
 serve(async (req) => {

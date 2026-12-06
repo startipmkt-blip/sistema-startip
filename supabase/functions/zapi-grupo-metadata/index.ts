@@ -1,19 +1,17 @@
 // =============================================================
-// zapi-grupo-metadata — busca membros de um grupo WhatsApp via Z-API e
+// zapi-grupo-metadata — busca membros de um grupo WhatsApp via uazapiGO e
 // cacheia em crm_grupo_participantes.
 // =============================================================
 // POST { leadId: uuid, refresh?: boolean }
 //   - Lê o lead (precisa is_grupo=true) e usa telefone como groupId.
-//   - Se refresh=true, chama a Z-API. Se não, retorna cache.
+//   - Se refresh=true, chama a uazapiGO. Se não, retorna cache.
 //   - Cache stale (> 6h) sempre revalida.
 
 // deno-lint-ignore-file no-explicit-any
 import { serve } from 'https://deno.land/std@0.224.0/http/server.ts';
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2.45.4';
+import { uazChamar, uazConfigurado, uazDigitos, uazNumero } from '../_shared/uazapi.ts';
 
-const ZAPI_INSTANCE_ID = Deno.env.get('ZAPI_INSTANCE_ID') ?? '';
-const ZAPI_TOKEN       = Deno.env.get('ZAPI_TOKEN') ?? '';
-const ZAPI_CLIENT_TOKEN = Deno.env.get('ZAPI_CLIENT_TOKEN') ?? '';
 const SUPABASE_URL     = Deno.env.get('SUPABASE_URL') ?? '';
 const ANON_KEY         = Deno.env.get('SUPABASE_ANON_KEY') ?? '';
 const SERVICE_ROLE     = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') ?? '';
@@ -75,21 +73,30 @@ serve(async (req) => {
   const precisaBuscar = refresh || idadeMs > STALE_MS;
 
   if (precisaBuscar) {
-    const url =
-      `https://api.z-api.io/instances/${ZAPI_INSTANCE_ID}/token/${ZAPI_TOKEN}` +
-      `/group-metadata/${encodeURIComponent(lead.telefone)}`;
-    const headers: Record<string, string> = {};
-    if (ZAPI_CLIENT_TOKEN) headers['Client-Token'] = ZAPI_CLIENT_TOKEN;
-
-    const resp = await fetch(url, { method: 'GET', headers });
+    if (!uazConfigurado()) {
+      return new Response(JSON.stringify({ error: 'uazapi_nao_configurada' }), {
+        status: 500, headers: { ...CORS, 'content-type': 'application/json' },
+      });
+    }
+    const resp = await uazChamar('/group/info', { groupjid: uazNumero(lead.telefone), getInviteLink: false, force: refresh });
     if (!resp.ok) {
       const txt = await resp.text();
-      return new Response(JSON.stringify({ error: 'zapi_erro', detalhe: txt }), {
+      return new Response(JSON.stringify({ error: 'uazapi_erro', detalhe: txt.slice(0, 300) }), {
         status: 502, headers: { ...CORS, 'content-type': 'application/json' },
       });
     }
-    const meta: any = await resp.json();
-    const participants: any[] = Array.isArray(meta?.participants) ? meta.participants : [];
+    const meta: any = await resp.json().catch(() => ({}));
+    // Normaliza para o formato que o resto da função (e o banco) já usava.
+    const participants: any[] = (Array.isArray(meta?.Participants) ? meta.Participants : (Array.isArray(meta?.participants) ? meta.participants : []))
+      .map((p: any) => ({
+        phone: uazDigitos(p?.PhoneNumber ?? p?.phoneNumber ?? p?.phone) ?? uazDigitos(p?.JID ?? p?.jid ?? p?.id) ?? '',
+        name: p?.DisplayName ?? p?.name ?? null,
+        short: null,
+        isAdmin: p?.IsAdmin === true || p?.isAdmin === true || p?.IsSuperAdmin === true || p?.isSuperAdmin === true,
+        isSuperAdmin: p?.IsSuperAdmin === true || p?.isSuperAdmin === true,
+      }));
+    meta.subject = meta?.Name ?? meta?.name ?? meta?.subject ?? null;
+    meta.owner = uazDigitos(meta?.OwnerPhone ?? meta?.ownerPhone) ?? uazDigitos(meta?.OwnerJID ?? meta?.ownerJid ?? meta?.owner);
 
     await sb.from('crm_leads').update({
       grupo_assunto: meta?.subject ?? lead.grupo_assunto ?? null,

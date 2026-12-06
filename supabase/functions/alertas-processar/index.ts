@@ -2,19 +2,17 @@
 // alertas-processar — roda a cada minuto (pg_cron). Sem JWT.
 // =============================================================
 // Resolve a origem de mensagens enviadas via API, enfileira os alertas que
-// venceram e envia ao GRUPO INTERNO pela Z-API (send-text), com novas
+// venceram e envia ao GRUPO INTERNO pela uazapiGO (/send/text), com novas
 // tentativas controladas. Idempotente: a unicidade (pendencia, nivel) fica no
 // banco, entao rodar varias vezes ou apos reinicio nunca repete um alerta.
 
 // deno-lint-ignore-file no-explicit-any
 import { serve } from 'https://deno.land/std@0.224.0/http/server.ts';
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2.45.4';
+import { uazEnviarTexto } from '../_shared/uazapi.ts';
 
 const SUPABASE_URL      = Deno.env.get('SUPABASE_URL') ?? '';
 const SERVICE_ROLE      = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') ?? '';
-const ZAPI_INSTANCE_ID  = Deno.env.get('ZAPI_INSTANCE_ID') ?? '';
-const ZAPI_TOKEN        = Deno.env.get('ZAPI_TOKEN') ?? '';
-const ZAPI_CLIENT_TOKEN = Deno.env.get('ZAPI_CLIENT_TOKEN') ?? '';
 const CRON_SECRET       = Deno.env.get('ALERTAS_CRON_SECRET') ?? '';   // opcional
 
 const TZ = 'America/Sao_Paulo';
@@ -54,20 +52,8 @@ function montarAlerta(e: any): string {
 }
 
 async function enviarTexto(chatId: string, texto: string): Promise<{ ok: boolean; id: string | null; erro: string | null }> {
-  if (!ZAPI_INSTANCE_ID || !ZAPI_TOKEN) return { ok: false, id: null, erro: 'credenciais Z-API ausentes' };
-  const url = `https://api.z-api.io/instances/${ZAPI_INSTANCE_ID}/token/${ZAPI_TOKEN}/send-text`;
-  const headers: Record<string, string> = { 'content-type': 'application/json' };
-  if (ZAPI_CLIENT_TOKEN) headers['Client-Token'] = ZAPI_CLIENT_TOKEN;
-  try {
-    const r = await fetch(url, { method: 'POST', headers, body: JSON.stringify({ phone: chatId, message: texto }) });
-    const corpo = await r.text();
-    if (!r.ok) return { ok: false, id: null, erro: `HTTP ${r.status}: ${corpo.slice(0, 200)}` };
-    let j: any = {};
-    try { j = JSON.parse(corpo); } catch { /* resposta nao-JSON */ }
-    return { ok: true, id: j?.messageId ?? j?.id ?? j?.zaapId ?? null, erro: null };
-  } catch (err) {
-    return { ok: false, id: null, erro: String((err as Error)?.message ?? err).slice(0, 200) };
-  }
+  const r = await uazEnviarTexto(chatId, texto);
+  return { ok: r.ok, id: r.id, erro: r.erro };
 }
 
 serve(async (req) => {

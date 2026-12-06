@@ -5,7 +5,7 @@
 > revisada. Tudo em ordem, sem pular etapas.
 >
 > Última atualização: 2026-08-27 — inclui migrations `0004_seguranca.sql`,
-> `0005_storage.sql`, upload real para Storage, Edge Functions Z-API, hardening
+> `0005_storage.sql`, upload real para Storage, Edge Functions uazapiGO, hardening
 > do frontend (headers de segurança + `drop_console`) e login com Google.
 
 ---
@@ -17,7 +17,7 @@
 3. Criar o primeiro admin (você).
 4. Ligar Google OAuth (opcional, mas recomendado).
 5. Criar os buckets de Storage (a migration `0005` já faz isso, mas confira).
-6. Fazer deploy das duas Edge Functions da Z-API (se for usar o inbox agora).
+6. Fazer deploy das Edge Functions do WhatsApp (uazapiGO) (se for usar o inbox agora).
 7. `npm run build` → subir o conteúdo de `dist/` pro `public_html` da Hostinger.
 
 ---
@@ -100,37 +100,29 @@ A migration `0005_storage.sql` já cria os quatro:
 ```
 O helper `src/shared/lib/storage.ts` já cuida disso automaticamente.
 
-## 6. Z-API (WhatsApp) — opcional
+## 6. uazapiGO (WhatsApp) — opcional
 
-Só faça isso se for usar o inbox do CRM agora.
+Só faça isso se for usar o inbox do CRM agora. (A Z-API foi substituída pela uazapiGO.)
 
 ### 6.1 Secrets no Supabase
 No painel Supabase → **Edge Functions → Secrets** (ou via CLI `supabase secrets set`):
 ```
-ZAPI_INSTANCE_ID=<instance id do painel Z-API>
-ZAPI_TOKEN=<token da instância>
-ZAPI_CLIENT_TOKEN=<opcional, dependendo do plano Z-API>
-ZAPI_WEBHOOK_TOKEN=<um token forte que VOCÊ inventa aqui>
+UAZAPI_URL=<URL do servidor da uazapiGO, sem barra no final>
+UAZAPI_TOKEN=<token da instância>
+UAZAPI_WEBHOOK_TOKEN=<um token forte que VOCÊ inventa aqui>
 ```
 
 ### 6.2 Deploy das functions
-```bash
-supabase functions deploy zapi-webhook --no-verify-jwt
-supabase functions deploy zapi-enviar
-```
-O `--no-verify-jwt` no webhook é porque a Z-API não passa JWT — a autenticação é feita pelo header `X-Zapi-Token` que a function valida.
+Pelo GitHub (push em `main`), como todo o resto — ver regra 8 do `CLAUDE.md`. O webhook roda sem JWT (`verify_jwt = false` no `supabase/config.toml`); a autenticação é o `?t=` da URL.
 
-### 6.3 Configuração na Z-API
-1. Painel Z-API → sua instância → **Webhooks** → **Ao receber mensagem**:
+### 6.3 Configuração na uazapiGO
+1. Painel uazapiGO → sua instância → **Webhook**:
    ```
-   URL: https://SEU_PROJECT_ID.supabase.co/functions/v1/zapi-webhook
-   ```
-2. Nas **headers customizados** do webhook, adicione:
-   ```
-   X-Zapi-Token: <mesmo valor de ZAPI_WEBHOOK_TOKEN>
+   URL: https://SEU_PROJECT_ID.supabase.co/functions/v1/uazapi-webhook?t=<mesmo valor de UAZAPI_WEBHOOK_TOKEN>
+   Eventos: messages, messages_update
    ```
 
-Pronto: mensagens recebidas caem em `crm_mensagens` (criando lead novo se o telefone ainda não estiver cadastrado), e o botão "Enviar" no CRM chama a function `zapi-enviar` que dispara pela Z-API e grava no histórico.
+Pronto: mensagens recebidas caem em `crm_mensagens` (criando lead novo se o telefone ainda não estiver cadastrado), e o botão "Enviar" no CRM chama a function `zapi-enviar` que dispara pela uazapiGO e grava no histórico.
 
 ## 7. Revisão final de segurança (checklist)
 
@@ -177,7 +169,7 @@ Isso gera a pasta `dist/`, 100% estática.
 - [ ] Primeiro admin criado e testado (`select * from profiles where papel='admin'`).
 - [ ] Google OAuth + email/senha habilitados no Supabase Auth.
 - [ ] Buckets de Storage criados pela `0005_storage.sql` (confira em Storage no painel).
-- [ ] Edge Functions da Z-API deployadas (se for usar).
+- [ ] Edge Functions da uazapiGO deployadas (se for usar).
 - [ ] `npm run build` verde.
 - [ ] `dist/` (com `.htaccess`) subido no `public_html/`.
 - [ ] SSL ativo na Hostinger.
@@ -196,7 +188,7 @@ supabase/
     0004_seguranca.sql     → hardening final (escalonamento, etc)
     0005_storage.sql       → buckets + policies de Storage
   functions/
-    zapi-webhook/index.ts  → recebe mensagens (sem JWT — token custom)
+    uazapi-webhook/index.ts → recebe mensagens (sem JWT — token na URL)
     zapi-enviar/index.ts   → envia mensagens (exige JWT + is_equipe)
 
 src/shared/lib/

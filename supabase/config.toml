@@ -1,6 +1,6 @@
 project_id = "oxenrjsagtfmdgcrkvzs"
 
-[functions.zapi-webhook]
+[functions.uazapi-webhook]
 verify_jwt = false
 
 [functions.aprovacao-publica]
