@@ -9,8 +9,9 @@ import { descartarAnexo } from '@/modules/ideias/criativos/criativosApi';
 import type { ClienteGestao } from '@/modules/gestao-conteudo/utils';
 import { FaixaDestaque } from '@/modules/gestao-conteudo/components/FaixaDestaque';
 import {
-  FORMATOS_INSPIRACAO, ORIGENS_INSPIRACAO, inspiracoes, rotuloFormato, rotuloOrigem, type Inspiracao,
+  FORMATOS_INSPIRACAO, ORIGENS_INSPIRACAO, inspiracoes, rotuloFormato, rotuloOrigem, useInspiracoesNaLinha, type Inspiracao,
 } from './inspiracoesApi';
+import { EnviarInspiracaoModal } from './EnviarInspiracaoModal';
 import { InspiracaoFormModal } from './InspiracaoFormModal';
 import { textoPuro } from '@/shared/ui/texto-rico/regras';
 
@@ -25,6 +26,7 @@ export function InspiracoesAba({ clientes, clienteId, onCliente }: Props) {
   const lista = inspiracoes.useLista();
   const salvar = inspiracoes.useSalvar();
   const excluir = inspiracoes.useExcluir();
+  const naLinha = useInspiracoesNaLinha().data;
 
   const [status, setStatus] = useState<'ativas' | 'arquivadas'>('ativas');
   const [visao, setVisao] = useState<'grade' | 'lista'>('grade');
@@ -34,6 +36,8 @@ export function InspiracoesAba({ clientes, clienteId, onCliente }: Props) {
   const [formato, setFormato] = useState('');
   const [origem, setOrigem] = useState('');
   const [form, setForm] = useState<{ inspiracao?: Inspiracao } | null>(null);
+
+  const [paraDesigner, setParaDesigner] = useState<Inspiracao | null>(null);
 
   const nomeCliente = useMemo(() => new Map(clientes.map((c) => [c.id, c.nome])), [clientes]);
   const termo = busca.trim().toLowerCase();
@@ -52,6 +56,14 @@ export function InspiracoesAba({ clientes, clienteId, onCliente }: Props) {
   async function arquivar(i: Inspiracao) {
     await salvar.mutateAsync({ id: i.id, dados: { arquivada: !i.arquivada } });
   }
+  async function alternarUsada(i: Inspiracao) {
+    await salvar.mutateAsync({ id: i.id, dados: { usada_em: i.usada_em ? null : new Date().toISOString() } });
+  }
+  const usada = (i: Inspiracao) => Boolean(i.usada_em || naLinha?.has(i.id));
+  const acoes = (i: Inspiracao) => (
+    <AcoesInspiracao i={i} onDesigner={() => setParaDesigner(i)} onUsada={() => void alternarUsada(i)}
+      onEditar={() => setForm({ inspiracao: i })} onArquivar={() => void arquivar(i)} onExcluir={() => void apagar(i)} />
+  );
   async function apagar(i: Inspiracao) {
     if (!(await confirmar(`Excluir a inspiração "${i.titulo}"?`))) return;
     await excluir.mutateAsync(i.id);
@@ -147,6 +159,7 @@ export function InspiracoesAba({ clientes, clienteId, onCliente }: Props) {
                 <div className="flex flex-wrap gap-1.5">
                   <span className="rounded-full bg-violet-500/10 px-2 py-0.5 text-[11px] font-semibold text-violet-300">{rotuloFormato(i.formato)}</span>
                   <span className="rounded-full bg-amber-500/10 px-2 py-0.5 text-[11px] font-semibold text-amber-300">{rotuloOrigem(i.origem)}</span>
+                  <Marcas i={i} usada={usada(i)} />
                   {!clienteId && <span className="rounded-full bg-white/[0.06] px-2 py-0.5 text-[11px] font-semibold text-slate-300">{i.cliente_id ? nomeCliente.get(i.cliente_id) ?? 'Cliente' : 'Geral'}</span>}
                 </div>
                 <h3 className="text-sm font-bold text-slate-100">{i.titulo}</h3>
@@ -155,7 +168,7 @@ export function InspiracoesAba({ clientes, clienteId, onCliente }: Props) {
                 {i.tags.length > 0 && (
                   <div className="flex flex-wrap gap-1">{i.tags.map((t) => <span key={t} className="text-[11px] text-brand-300">#{t}</span>)}</div>
                 )}
-                <AcoesInspiracao i={i} onEditar={() => setForm({ inspiracao: i })} onArquivar={() => void arquivar(i)} onExcluir={() => void apagar(i)} />
+                {acoes(i)}
               </div>
             </Card>
           ))}
@@ -172,11 +185,21 @@ export function InspiracoesAba({ clientes, clienteId, onCliente }: Props) {
                     {rotuloFormato(i.formato)} · {rotuloOrigem(i.origem)}{i.tags.length ? ` · ${i.tags.map((t) => `#${t}`).join(' ')}` : ''}
                   </div>
                 </div>
-                <AcoesInspiracao i={i} onEditar={() => setForm({ inspiracao: i })} onArquivar={() => void arquivar(i)} onExcluir={() => void apagar(i)} />
+                <div className="flex shrink-0 gap-1.5"><Marcas i={i} usada={usada(i)} /></div>
+                {acoes(i)}
               </li>
             ))}
           </ul>
         </Card>
+      )}
+
+      {paraDesigner && (
+        <EnviarInspiracaoModal
+          inspiracao={paraDesigner}
+          clientes={clientes}
+          clienteInicial={clienteId}
+          onClose={() => setParaDesigner(null)}
+        />
       )}
 
       {form && (
@@ -191,7 +214,33 @@ export function InspiracoesAba({ clientes, clienteId, onCliente }: Props) {
   );
 }
 
-function AcoesInspiracao({ i, onEditar, onArquivar, onExcluir }: { i: Inspiracao; onEditar: () => void; onArquivar: () => void; onExcluir: () => void }) {
+function Marcas({ i, usada }: { i: Inspiracao; usada: boolean }) {
+  return (
+    <>
+      {i.designer_demanda_id && (
+        <span className="inline-flex items-center gap-1 rounded-full bg-brand-500/10 px-2 py-0.5 text-[11px] font-semibold text-brand-300">
+          <GlassIcon name="palette" className="h-3 w-3" /> No designer
+        </span>
+      )}
+      {usada && (
+        <span className="inline-flex items-center gap-1 rounded-full bg-emerald-500/10 px-2 py-0.5 text-[11px] font-semibold text-emerald-300">
+          <GlassIcon name="check" className="h-3 w-3" /> Já usada
+        </span>
+      )}
+    </>
+  );
+}
+
+interface AcoesProps {
+  i: Inspiracao;
+  onDesigner: () => void;
+  onUsada: () => void;
+  onEditar: () => void;
+  onArquivar: () => void;
+  onExcluir: () => void;
+}
+
+function AcoesInspiracao({ i, onDesigner, onUsada, onEditar, onArquivar, onExcluir }: AcoesProps) {
   const botao = 'rounded-lg p-1.5 text-slate-400 hover:bg-white/10 hover:text-slate-200';
   return (
     <div className="mt-auto flex items-center gap-1 pt-1">
@@ -200,6 +249,10 @@ function AcoesInspiracao({ i, onEditar, onArquivar, onExcluir }: { i: Inspiracao
           <GlassIcon name="link" className="h-4 w-4" />
         </a>
       )}
+      <button className={botao} onClick={onDesigner} title="Enviar ao designer" aria-label="Enviar ao designer"><GlassIcon name="palette" className="h-4 w-4" /></button>
+      <button className={`${botao} ${i.usada_em ? 'text-emerald-300' : ''}`} onClick={onUsada} title={i.usada_em ? 'Desmarcar como usada' : 'Marcar como usada'} aria-label={i.usada_em ? 'Desmarcar como usada' : 'Marcar como usada'}>
+        <GlassIcon name="check" className="h-4 w-4" />
+      </button>
       <span className="flex-1" />
       <button className={botao} onClick={onEditar} title="Editar" aria-label="Editar"><GlassIcon name="pencil" className="h-4 w-4" /></button>
       <button className={botao} onClick={onArquivar} title={i.arquivada ? 'Reativar' : 'Arquivar'} aria-label={i.arquivada ? 'Reativar' : 'Arquivar'}>

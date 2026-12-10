@@ -1,4 +1,7 @@
+import { useQuery } from '@tanstack/react-query';
 import { criarCrud, type Registro } from '@/shared/lib/crudTabela';
+import { supabase } from '@/shared/lib/supabaseClient';
+import { IS_DEMO } from '@/shared/lib/env';
 import type { CriativoAnexo } from '@/modules/ideias/criativos/types';
 
 export type FormatoInspiracao = 'video' | 'carrossel' | 'imagem' | 'stories' | 'texto' | 'outro';
@@ -16,6 +19,9 @@ export interface Inspiracao extends Registro {
   insights: string;
   tags: string[];
   arquivada: boolean;
+  /** Demanda criada no Designer a partir desta inspiração (volta a null se a demanda for excluída). */
+  designer_demanda_id?: string | null;
+  usada_em?: string | null;
 }
 
 export const FORMATOS_INSPIRACAO: { value: FormatoInspiracao; label: string }[] = [
@@ -42,6 +48,20 @@ export function formatoParaConteudo(f: FormatoInspiracao): 'reels' | 'carrossel'
   if (f === 'video' || f === 'stories') return 'reels';
   if (f === 'carrossel') return 'carrossel';
   return 'estatico';
+}
+
+/** Inspirações já puxadas para a linha editorial contam como usadas. */
+export function useInspiracoesNaLinha() {
+  return useQuery({
+    queryKey: ['gestao-conteudo', 'inspiracoes', 'na-linha'],
+    queryFn: async (): Promise<Set<string>> => {
+      if (IS_DEMO) return new Set();
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      const { data, error } = await (supabase.from as any)('ideias_conteudo').select('inspiracao_id').not('inspiracao_id', 'is', null);
+      if (error) throw error;
+      return new Set((data ?? []).map((d: { inspiracao_id: string }) => d.inspiracao_id));
+    },
+  });
 }
 
 export const inspiracoes = criarCrud<Inspiracao>({

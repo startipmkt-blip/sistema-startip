@@ -97,7 +97,7 @@ async function excluirCriativo(c: Criativo): Promise<void> {
   }
 }
 
-async function copiarAnexo(a: CriativoAnexo): Promise<CriativoAnexo | null> {
+export async function copiarAnexo(a: CriativoAnexo): Promise<CriativoAnexo | null> {
   const nome = a.path.split('/').pop() ?? a.name;
   const resto = nome.includes('-') ? nome.slice(nome.indexOf('-') + 1) : nome;
   const novoPath = `_/${crypto.randomUUID()}-${resto}`;
