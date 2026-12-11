@@ -25,19 +25,30 @@ export function GruposTab() {
   const [editando, setEditando] = useState<GrupoAlerta | null>(null);
   const [aviso, setAviso] = useState<string | null>(null);
   const [novoContato, setNovoContato] = useState(false);
+  const [filtro, setFiltro] = useState<'grupos' | 'ativos' | 'contatos' | 'todos'>('grupos');
 
   const internoId = cfgQ.data?.grupo_interno_id ?? null;
   const lista = useMemo(() => {
     const t = busca.trim().toLowerCase();
-    return (gruposQ.data ?? []).filter((g) =>
-      !t || `${g.nome_grupo ?? ''} ${g.cliente_nome ?? ''}`.toLowerCase().includes(t));
-  }, [gruposQ.data, busca]);
+    return (gruposQ.data ?? [])
+      .filter((g) => {
+        // Grupos de WhatsApp sempre terminam em "-group"; o resto são conversas privadas.
+        const ehGrupo = g.chat_id.endsWith('-group');
+        if (filtro === 'grupos') return ehGrupo;
+        if (filtro === 'ativos') return g.monitorar;
+        if (filtro === 'contatos') return !ehGrupo;
+        return true;
+      })
+      .filter((g) => !t || `${g.nome_grupo ?? ''} ${g.cliente_nome ?? ''} ${g.chat_id}`.toLowerCase().includes(t))
+      .sort((a, b) => Number(b.monitorar) - Number(a.monitorar)
+        || (a.nome_grupo ?? a.chat_id).localeCompare(b.nome_grupo ?? b.chat_id, 'pt-BR'));
+  }, [gruposQ.data, busca, filtro]);
 
   async function sincronizar() {
     setAviso(null);
     try {
       const r = await sync.mutateAsync();
-      setAviso(r.aviso ?? `${r.total} grupo(s) encontrados na Z-API.`);
+      setAviso(r.aviso ?? `${r.total} grupo(s) encontrados no WhatsApp (UAZAPI).`);
     } catch (e) {
       setAviso(`Não foi possível buscar os grupos: ${(e as Error).message}`);
     }
@@ -85,8 +96,20 @@ export function GruposTab() {
     <div className="space-y-4">
       <div className="flex flex-wrap items-end gap-3">
         <div className="w-72"><Input placeholder="Buscar grupo ou cliente" value={busca} onChange={(e) => setBusca(e.target.value)} /></div>
+        <div className="w-48">
+          <Select
+            value={filtro}
+            onChange={(e) => setFiltro(e.target.value as typeof filtro)}
+            options={[
+              { value: 'grupos', label: 'Só grupos' },
+              { value: 'ativos', label: 'Só monitorados' },
+              { value: 'contatos', label: 'Contatos privados' },
+              { value: 'todos', label: 'Todos' },
+            ]}
+          />
+        </div>
         <Button variant="secondary" onClick={sincronizar} disabled={sync.isPending}>
-          {sync.isPending ? 'Buscando…' : 'Buscar grupos na Z-API'}
+          {sync.isPending ? 'Buscando…' : 'Buscar grupos no WhatsApp'}
         </Button>
         <Button variant="secondary" onClick={() => setNovoContato(true)}>Adicionar contato</Button>
       </div>
@@ -102,7 +125,7 @@ export function GruposTab() {
             data={lista}
             keyOf={(g) => g.id}
             onRowClick={setEditando}
-            emptyMessage="Nenhum grupo catalogado ainda. Clique em “Buscar grupos na Z-API”."
+            emptyMessage="Nenhum grupo catalogado ainda. Clique em “Buscar grupos no WhatsApp”."
           />
         )}
       </Card>

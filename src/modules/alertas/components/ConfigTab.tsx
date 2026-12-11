@@ -1,5 +1,8 @@
 import { useEffect, useState } from 'react';
-import { useAlertasConfig, useGruposAlerta, useSalvarConfig, useTestarEnvio } from '@/modules/alertas/api/alertasApi';
+import {
+  useAlertasConfig, useConectarWebhook, useGruposAlerta, useSalvarConfig, useStatusConexao, useTestarEnvio,
+} from '@/modules/alertas/api/alertasApi';
+import { Badge } from '@/shared/ui/Badge';
 import { DIAS_SEMANA, type AlertasConfig } from '@/modules/alertas/types';
 import { Button } from '@/shared/ui/Button';
 import { Card } from '@/shared/ui/Card';
@@ -53,6 +56,8 @@ export function ConfigTab() {
 
   return (
     <div className="max-w-3xl space-y-4">
+      <ConexaoUazapi />
+
       <Card className="space-y-4 p-4">
         <h2 className="text-sm font-semibold text-white">Grupo interno de alertas</h2>
         <Select
@@ -121,7 +126,7 @@ export function ConfigTab() {
             onChange={(e) => set('retencao_dias', num(e.target.value))} />
         </div>
         <p className="text-xs text-slate-400">
-          Mensagens guardam apenas os primeiros 500 caracteres e são apagadas após o período de retenção. Credenciais da Z-API ficam só no servidor.
+          Mensagens guardam apenas os primeiros 500 caracteres e são apagadas após o período de retenção. Credenciais da UAZAPI ficam só no servidor.
         </p>
       </Card>
 
@@ -130,5 +135,69 @@ export function ConfigTab() {
         {msg && <span className={`text-sm ${msg.ok ? 'text-emerald-300' : 'text-red-300'}`}>{msg.texto}</span>}
       </div>
     </div>
+  );
+}
+
+function ConexaoUazapi() {
+  const st = useStatusConexao();
+  const conectar = useConectarWebhook();
+  const [msg, setMsg] = useState<{ ok: boolean; texto: string } | null>(null);
+  const d = st.data;
+  const wh = d?.webhook;
+  const webhookOk = Boolean(wh?.configurado && wh.ativo && (wh.eventos ?? []).includes('messages'));
+
+  async function ligar() {
+    setMsg(null);
+    try {
+      await conectar.mutateAsync();
+      setMsg({ ok: true, texto: 'Webhook ligado. As mensagens dos grupos voltam a chegar no sistema.' });
+    } catch (e) {
+      setMsg({ ok: false, texto: (e as Error).message });
+    }
+  }
+
+  return (
+    <Card className="space-y-3 p-4">
+      <div className="flex items-center justify-between gap-3">
+        <h2 className="text-sm font-semibold text-white">Conexão com o WhatsApp (UAZAPI GO)</h2>
+        <Button variant="ghost" onClick={() => st.refetch()} disabled={st.isFetching}>
+          {st.isFetching ? 'Verificando…' : 'Verificar'}
+        </Button>
+      </div>
+      {st.isLoading ? <Spinner /> : st.error ? (
+        <p className="text-sm text-red-300">Não foi possível falar com a UAZAPI: {(st.error as Error).message}</p>
+      ) : d && (
+        <div className="space-y-2 text-sm text-slate-200">
+          <div className="flex flex-wrap items-center gap-2">
+            <span>WhatsApp:</span>
+            {d.conectado
+              ? <Badge tone="green">Conectado</Badge>
+              : <Badge tone="red">{d.status_instancia ?? 'Desconectado'}</Badge>}
+            {d.nome && <span className="text-slate-400">{d.nome}{d.numero ? ` · ${d.numero}` : ''}</span>}
+          </div>
+          <div className="flex flex-wrap items-center gap-2">
+            <span>Recebimento de mensagens (webhook):</span>
+            {webhookOk
+              ? <Badge tone="green">Ligado{wh?.saude && wh.saude !== 'ok' && wh.saude !== 'unknown' ? ` · ${wh.saude}` : ''}</Badge>
+              : <Badge tone="red">{wh?.configurado ? 'Desativado' : 'Não configurado'}</Badge>}
+          </div>
+          {wh?.ultimo_erro && <p className="text-xs text-amber-300">Último erro de entrega: {wh.ultimo_erro}</p>}
+          {d.erro_instancia && <p className="text-xs text-red-300">{d.erro_instancia}</p>}
+          {d.erro_webhook && <p className="text-xs text-red-300">{d.erro_webhook}</p>}
+          {!d.conectado && (
+            <p className="text-xs text-slate-400">Abra o painel da UAZAPI e leia o QR Code com o celular da agência.</p>
+          )}
+        </div>
+      )}
+      <div className="flex flex-wrap items-center gap-3">
+        <Button variant={webhookOk ? 'secondary' : 'primary'} onClick={ligar} disabled={conectar.isPending}>
+          {conectar.isPending ? 'Ligando…' : webhookOk ? 'Reconfigurar webhook' : 'Ligar recebimento de mensagens'}
+        </Button>
+        {msg && <span className={`text-sm ${msg.ok ? 'text-emerald-300' : 'text-red-300'}`}>{msg.texto}</span>}
+      </div>
+      <p className="text-xs text-slate-400">
+        Sem o webhook ligado, nenhuma mensagem dos grupos chega ao sistema e os alertas não disparam.
+      </p>
+    </Card>
   );
 }

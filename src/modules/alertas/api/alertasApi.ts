@@ -209,12 +209,59 @@ export function useSincronizarGrupos() {
   return useMutation({
     mutationFn: async (): Promise<{ total: number; aviso?: string }> => {
       if (IS_DEMO) return { total: demoGrupos.length };
-      const { data, error } = await supabase.functions.invoke('alertas-api', { body: { acao: 'sincronizar_grupos' } });
-      if (error) throw error;
-      if (data?.erro) throw new Error(data.erro);
+      const data = await chamarAlertasApi<{ total?: number; aviso?: string }>('sincronizar_grupos');
       return { total: data?.total ?? 0, aviso: data?.aviso };
     },
     onSuccess: inv,
+  });
+}
+
+export interface StatusConexao {
+  conectado: boolean;
+  numero: string | null;
+  nome: string | null;
+  status_instancia: string | null;
+  erro_instancia: string | null;
+  webhook: {
+    configurado: boolean; ativo?: boolean; eventos?: string[]; saude?: string | null;
+    ultimo_erro?: string | null; ultimo_sucesso?: string | null; outros?: number;
+  } | null;
+  erro_webhook: string | null;
+  webhook_token_ok: boolean;
+}
+
+async function chamarAlertasApi<T>(acao: string): Promise<T> {
+  const { data, error } = await supabase.functions.invoke('alertas-api', { body: { acao } });
+  if (error) {
+    // O corpo do erro (502/500) traz a mensagem real.
+    const ctx = (error as { context?: Response }).context;
+    const corpo = ctx ? await ctx.json().catch(() => null) : null;
+    throw new Error(corpo?.erro ?? error.message);
+  }
+  if (data?.erro) throw new Error(data.erro);
+  return data as T;
+}
+
+const demoStatus: StatusConexao = {
+  conectado: true, numero: '5551999999999', nome: 'Startip (demo)', status_instancia: 'connected', erro_instancia: null,
+  webhook: { configurado: true, ativo: true, eventos: ['messages', 'messages_update'], saude: 'ok' }, erro_webhook: null,
+  webhook_token_ok: true,
+};
+
+export function useStatusConexao() {
+  return useQuery({
+    queryKey: ['alertas', 'conexao'] as const,
+    queryFn: () => (IS_DEMO ? Promise.resolve(demoStatus) : chamarAlertasApi<StatusConexao>('status_conexao')),
+    refetchInterval: 60_000,
+    retry: false,
+  });
+}
+
+export function useConectarWebhook() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: () => (IS_DEMO ? Promise.resolve(demoStatus) : chamarAlertasApi<StatusConexao>('conectar_webhook')),
+    onSuccess: (d) => qc.setQueryData(['alertas', 'conexao'], d),
   });
 }
 
@@ -222,9 +269,7 @@ export function useTestarEnvio() {
   return useMutation({
     mutationFn: async () => {
       if (IS_DEMO) return;
-      const { data, error } = await supabase.functions.invoke('alertas-api', { body: { acao: 'testar_envio' } });
-      if (error) throw error;
-      if (data?.erro) throw new Error(data.erro);
+      await chamarAlertasApi('testar_envio');
     },
   });
 }
@@ -264,7 +309,7 @@ export function useExcluirMembro() {
   });
 }
 
-// Contato privado: o id da conversa na Z-API é o telefone só com dígitos (com 55).
+// Contato privado: o id da conversa na uazapiGO é o telefone só com dígitos (com 55).
 export function useAdicionarContato() {
   const inv = useInvalidar(keys.grupos);
   return useMutation({

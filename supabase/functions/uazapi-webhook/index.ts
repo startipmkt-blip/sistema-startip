@@ -103,7 +103,13 @@ function extrair(payload: any): Extracao {
   const jid = txt(msg?.chatid) ?? txt(chat?.wa_chatid) ?? '';
   const isGroup = msg?.isGroup === true || jid.endsWith('@g.us');
   const fromMe = msg?.fromMe === true;
-  const chatId = jid ? chatLegado(jid) : null;
+  // Conversa privada às vezes chega com JID "@lid" (id interno do WhatsApp, não é telefone).
+  // Nesse caso usa o telefone real quando a uazapi manda; senão fica o id mesmo.
+  let chatId = jid ? chatLegado(jid) : null;
+  if (!isGroup && jid.endsWith('@lid')) {
+    const fone = uazDigitos(chat?.phone) ?? (fromMe ? null : (uazDigitos(msg?.sender_pn) ?? uazDigitos(chat?.wa_chatid)));
+    if (fone) chatId = fone;
+  }
 
   const senderName = txt(msg?.senderName);
   const senderPhone = isGroup

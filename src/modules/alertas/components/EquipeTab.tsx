@@ -64,7 +64,7 @@ export function EquipeTab() {
         </div>
         {erro && <p className="text-sm text-red-300">{erro}</p>}
         <p className="text-xs text-slate-400">
-          Mensagens enviadas por estes números nos grupos contam como resposta da equipe, mesmo que não sejam o número conectado à Z-API.
+          Mensagens enviadas por estes números nos grupos contam como resposta da equipe, mesmo que não sejam o número conectado à UAZAPI.
           O número conectado também é tratado como equipe quando a mensagem é enviada manualmente pelo celular ou pelo inbox do Startip OS.
         </p>
       </Card>
