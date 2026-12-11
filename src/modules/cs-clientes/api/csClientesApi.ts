@@ -19,17 +19,25 @@ const keys = {
   grupos: ['cs-clientes', 'grupos'] as const,
 };
 
+// Junta os grupos que já conversaram no CRM com os buscados na uazapiGO (aba Alertas),
+// para um grupo novo poder ser vinculado antes de mandar a primeira mensagem.
 async function fetchGrupos(): Promise<GrupoWhatsapp[]> {
   if (IS_DEMO) return demoGrupos;
-  const { data, error } = await supabase
-    .from('crm_leads')
-    .select('nome, telefone')
-    .eq('is_grupo', true)
-    .order('nome');
-  if (error) throw error;
-  return ((data ?? []) as Array<{ nome: string | null; telefone: string | null }>)
-    .filter((g) => !!g.telefone)
-    .map((g) => ({ chatId: g.telefone!, nome: g.nome?.trim() || g.telefone! }));
+  const [crm, alertas] = await Promise.all([
+    supabase.from('crm_leads').select('nome, telefone').eq('is_grupo', true),
+    supabase.from('alertas_grupos').select('nome_grupo, chat_id').like('chat_id', '%-group'),
+  ]);
+  if (crm.error) throw crm.error;
+  const mapa = new Map<string, string>();
+  for (const g of (alertas.data ?? []) as Array<{ nome_grupo: string | null; chat_id: string }>) {
+    mapa.set(g.chat_id, g.nome_grupo?.trim() || g.chat_id);
+  }
+  for (const g of (crm.data ?? []) as Array<{ nome: string | null; telefone: string | null }>) {
+    if (g.telefone && !mapa.has(g.telefone)) mapa.set(g.telefone, g.nome?.trim() || g.telefone);
+  }
+  return [...mapa]
+    .map(([chatId, nome]) => ({ chatId, nome }))
+    .sort((a, b) => a.nome.localeCompare(b.nome, 'pt-BR'));
 }
 
 async function vincularGrupo(clienteId: string, chatId: string | null): Promise<void> {
@@ -57,15 +65,18 @@ async function enviarMensagem(clienteId: string, texto: string): Promise<void> {
   throw new Error(detalhe ?? e.message ?? 'Falha ao enviar o WhatsApp.');
 }
 
-export function useGruposWhatsapp() {
-  return useQuery({ queryKey: keys.grupos, queryFn: fetchGrupos });
+export function useGruposWhatsapp(enabled = true) {
+  return useQuery({ queryKey: keys.grupos, queryFn: fetchGrupos, enabled });
 }
 
 export function useVincularGrupo() {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: (p: { clienteId: string; chatId: string | null }) => vincularGrupo(p.clienteId, p.chatId),
-    onSuccess: () => qc.invalidateQueries({ queryKey: ['clientes'] }),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ['clientes'] });
+      qc.invalidateQueries({ queryKey: ['gestao-conteudo'] });
+    },
   });
 }
 

@@ -21,6 +21,7 @@ import { AprovadoresModal } from './AprovadoresModal';
 import { useAprovadores, useVotosDoCliente } from '@/modules/gestao-conteudo/api/aprovadoresApi';
 import { PostFormModal } from './PostFormModal';
 import { PreviaDrive } from './PreviaDrive';
+import { VincularGrupoAviso } from './VincularGrupoAviso';
 import { GlassIcon, glassify } from '@/shared/ui/GlassIcon';
 import { confirmar } from '@/shared/ui/ConfirmDialog';
 
@@ -241,6 +242,8 @@ export function DetalheCliente({ cliente, mes, mesAtual, posts, etapaFiltro }: P
         </div>
       </div>
 
+      {!cliente.whatsapp_chat_id && <VincularGrupoAviso clienteId={cliente.id} clienteNome={cliente.nome} />}
+
       {aviso && (
         <p className={`rounded-lg border px-3 py-2 text-sm ${
           aviso.tipo === 'ok'
@@ -248,11 +251,6 @@ export function DetalheCliente({ cliente, mes, mesAtual, posts, etapaFiltro }: P
             : 'border-red-500/40 bg-red-500/10 text-red-300'}`}
         >
           {aviso.texto}
-        </p>
-      )}
-      {!cliente.whatsapp_chat_id && (
-        <p className="text-xs text-amber-300">
-          <GlassIcon name="alert" /> Este cliente não tem WhatsApp cadastrado — envio e lembrete ficam desativados. Cadastre o número/grupo no cliente.
         </p>
       )}
       {alertas.length > 0 && (

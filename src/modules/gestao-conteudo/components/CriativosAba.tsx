@@ -6,6 +6,7 @@ import { Modal } from '@/shared/ui/Modal';
 import { Select } from '@/shared/ui/Select';
 import { Spinner } from '@/shared/ui/Spinner';
 import { Textarea } from '@/shared/ui/Textarea';
+import { VincularGrupoAviso } from './VincularGrupoAviso';
 import { GlassIcon, glassify } from '@/shared/ui/GlassIcon';
 import { LogoCliente } from '@/shared/ui/LogoCliente';
 import {
@@ -340,11 +341,7 @@ function DetalheCriativos({ cliente, mes, posts, etapaFiltro }: DetalheProps) {
           {aviso.texto}
         </p>
       )}
-      {!cliente.whatsapp_chat_id && (
-        <p className="text-xs text-amber-300">
-          <GlassIcon name="alert" /> Este cliente não tem WhatsApp cadastrado — envio e lembrete ficam desativados.
-        </p>
-      )}
+      {!cliente.whatsapp_chat_id && <VincularGrupoAviso clienteId={cliente.id} clienteNome={cliente.nome} />}
       {alertas.length > 0 && (
         <ul className="flex flex-wrap gap-x-4 gap-y-1 text-xs">
           {alertas.map((a) => (
