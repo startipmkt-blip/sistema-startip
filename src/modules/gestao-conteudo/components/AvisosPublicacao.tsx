@@ -11,6 +11,7 @@ interface Props {
 
 function motivo(p: Post): string {
   if (passouSemAprovacao(p)) return 'data passou sem aprovação';
+  if (p.preparo_status === 'problema') return 'arquivo com problema';
   return p.publicacao_status ? PUBLICACAO_INFO[p.publicacao_status].label.toLowerCase() : '';
 }
 

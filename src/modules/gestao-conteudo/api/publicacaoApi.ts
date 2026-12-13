@@ -64,10 +64,10 @@ export function useEnviarCapa() {
 export function useTentarDeNovo() {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: async (id: string) => {
+    mutationFn: async (p: { id: string; campo: 'publicacao_status' | 'preparo_status' }) => {
       if (IS_DEMO) return;
       const { error } = await supabase
-        .from('conteudo_aprovacao').update({ publicacao_status: null } as never).eq('id', id);
+        .from('conteudo_aprovacao').update({ [p.campo]: null } as never).eq('id', p.id);
       if (error) throw error;
     },
     onSuccess: () => qc.invalidateQueries({ queryKey: ['gestao-conteudo'] }),

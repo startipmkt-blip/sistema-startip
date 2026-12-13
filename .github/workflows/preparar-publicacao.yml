@@ -1,0 +1,30 @@
+name: Preparar publicacao
+
+# Copia do Drive para o Supabase os arquivos aprovados pelo cliente, ja convertidos e validados.
+# O log e publico: o script nao imprime dados de cliente.
+on:
+  schedule:
+    - cron: '*/10 * * * *'
+  workflow_dispatch:
+
+concurrency:
+  group: preparar-publicacao
+  cancel-in-progress: false
+
+jobs:
+  preparar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Instalar ffmpeg
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg
+      - name: Preparar arquivos
+        env:
+          SUPA_URL: ${{ secrets.VITE_SUPABASE_URL }}
+          PUBLICACAO_TOKEN: ${{ secrets.PUBLICACAO_TOKEN }}
+          GOOGLE_API_KEY: ${{ secrets.GOOGLE_API_KEY }}
+        run: node scripts/publicacao/preparar.mjs

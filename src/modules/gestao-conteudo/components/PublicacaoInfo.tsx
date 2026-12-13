@@ -9,7 +9,10 @@ export function PublicacaoInfo({ post, automatico }: { post: Post; automatico: b
   const repetir = useTentarDeNovo();
   const arquivo = useRef<HTMLInputElement>(null);
   const status = post.publicacao_status;
-  const info = status ? PUBLICACAO_INFO[status] : null;
+  const comProblema = post.preparo_status === 'problema';
+  const info = comProblema
+    ? { label: 'Arquivo com problema', tone: 'red' as const }
+    : status ? PUBLICACAO_INFO[status] : null;
   const atrasado = automatico && passouSemAprovacao(post);
   const soEquipe = automatico && post.etapa === 'aprovado' && !post.aprovado_cliente_em;
   const pedeCapa = post.formato === 'reels' && (status === 'falta_capa' || status === 'agendado');
@@ -31,17 +34,21 @@ export function PublicacaoInfo({ post, automatico }: { post: Post; automatico: b
               {capa.isPending ? 'Enviando…' : post.capa_path ? 'Trocar capa' : 'Enviar capa'}
             </button>
           )}
-          {status === 'erro' && (
+          {(status === 'erro' || comProblema) && (
             <button
               className="text-xs text-brand-300 hover:underline"
               disabled={repetir.isPending}
-              onClick={() => repetir.mutate(post.id)}
+              onClick={() => repetir.mutate({ id: post.id, campo: comProblema ? 'preparo_status' : 'publicacao_status' })}
             >
               Tentar de novo
             </button>
           )}
         </div>
       )}
+      {status === 'agendado' && post.preparo_status === 'pendente' && (
+        <p className="text-xs text-slate-400">Preparando o arquivo…</p>
+      )}
+      {post.preparo_avisos && <p className="text-xs text-amber-200">{post.preparo_avisos}</p>}
       {status === 'falta_informacao' && !post.publicacao_erro && (
         <p className="text-xs text-amber-200">Falta: {pendenciaPublicacao(post).join(', ')}</p>
       )}

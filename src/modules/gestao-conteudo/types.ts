@@ -58,6 +58,9 @@ export interface Post {
   publicacao_status: PublicacaoStatus | null;
   publicacao_erro: string | null;
   publicado_em: string | null;
+  // Cópia do arquivo para publicar (migration 0102).
+  preparo_status: 'pendente' | 'pronto' | 'problema' | null;
+  preparo_avisos: string | null;
 }
 
 export type PublicacaoStatus =

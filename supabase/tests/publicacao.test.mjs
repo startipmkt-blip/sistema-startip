@@ -37,6 +37,7 @@ await db.exec(`
 const m48 = ler('0048_gestao_conteudo.sql');
 await db.exec(m48.slice(m48.indexOf('create or replace function public.conteudo_aprovacao_sync_etapa')));
 await db.exec(ler('0101_publicacao_instagram.sql'));
+await db.exec(ler('0102_preparo_midia.sql'));
 
 let falhas = 0;
 const ok = (c, n) => { console.log(`${c ? '  PASS' : '  FAIL'}  ${n}`); if (!c) falhas += 1; };
@@ -135,6 +136,31 @@ await mudar(id, `publicacao_status = 'publicado', publicado_em = now(), etapa = 
 await como('equipe');
 p = await mudar(id, `publicacao_status = null, legenda = 'nova', etapa = 'aprovado'`);
 ok(p.publicacao_status === 'publicado' && p.publicado_em, 'Publicado nunca volta para a fila');
+
+console.log('\nPreparo do arquivo');
+id = await novo();
+ok((await ler1(id)).preparo_status === null, 'sem aprovação não prepara');
+p = await aprovarCliente(id);
+ok(p.preparo_status === 'pendente', 'aprovado pelo cliente entra na fila de preparo');
+await como('equipe');
+p = await mudar(id, `preparo_status = 'pronto', midia = '[1]'`);
+ok(p.preparo_status === 'pendente' && !p.midia, 'equipe não falsifica o preparo');
+await como('servidor');
+p = await mudar(id, `preparo_status = 'problema', preparo_erro = 'proporção'`);
+ok(p.publicacao_status === 'falta_informacao' && p.publicacao_erro === 'proporção', 'arquivo com problema não fica agendado');
+await como('equipe');
+p = await mudar(id, `preparo_status = null`);
+ok(p.preparo_status === 'pendente' && p.publicacao_status === 'agendado', 'tentar de novo volta para a fila');
+await como('servidor');
+p = await mudar(id, `preparo_status = 'pronto', preparo_assinatura = 'a', midia = '[1]'`);
+ok(p.publicacao_status === 'agendado' && p.preparo_status === 'pronto' && p.midia, 'pronto continua Agendado');
+await como('equipe');
+p = await mudar(id, `hora_postagem = '11:00'`);
+ok(p.preparo_status === 'pronto', 'mudar a hora não refaz o preparo');
+await como('servidor');
+p = await mudar(id, `status = 'pendente', etapa = 'editado', visivel_cliente = false`);
+ok(p.preparo_status === null && !p.midia && p.publicacao_status === null && !p.aprovado_cliente_em,
+  'arquivo trocado no Drive: volta para Editado e descarta a cópia');
 
 console.log('\nProteções');
 id = await novo();

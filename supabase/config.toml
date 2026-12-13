@@ -23,3 +23,7 @@ verify_jwt = false
 
 [functions.alertas-processar]
 verify_jwt = false
+
+# chamada pela Action "Preparar publicacao", que se identifica pelo PUBLICACAO_TOKEN
+[functions.publicacao-preparo]
+verify_jwt = false
