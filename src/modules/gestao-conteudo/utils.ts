@@ -3,7 +3,7 @@ import { hojeLocal, mesDaSemana, semanasDoMes } from '@/modules/designer/lib/per
 import { ETAPAS, formatarDuracao, type Etapa, type Post } from '@/modules/gestao-conteudo/types';
 
 /** Campos de cliente ainda fora do tipo gerado. */
-export type ClienteGestao = Cliente & { posts_por_mes?: number };
+export type ClienteGestao = Cliente & { posts_por_mes?: number; publicar_instagram?: boolean };
 
 export const COR_ETAPA: Record<Etapa, string> = {
   em_edicao: 'bg-slate-500', editado: 'bg-sky-500', enviado: 'bg-amber-500',

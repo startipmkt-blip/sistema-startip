@@ -34,6 +34,9 @@ export function IdeiasPorSemana({ ideias, renderAcoes }: Props) {
                         <Badge tone={APROVACAO_TONE[i.status]}>{APROVACAO_LABEL[i.status]}</Badge>
                       </div>
                       <p className="mt-1 text-xs text-slate-400">{i.descricao}</p>
+                      {i.legenda && (
+                        <p className="mt-1 whitespace-pre-line text-xs text-slate-300"><strong>Legenda do Instagram:</strong> {i.legenda}</p>
+                      )}
                       {i.status === 'reprovado' && i.justificativa && (
                         <p className="mt-1 text-xs text-red-400">Motivo: {i.justificativa}</p>
                       )}

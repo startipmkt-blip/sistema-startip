@@ -22,6 +22,7 @@ export interface ConteudoIdeia {
   semana: number; // semana do mês em que será publicado (1-4)
   titulo: string;
   descricao: string;
+  legenda?: string;
   formato: ConteudoTipo;
   dia_postagem?: string | null; // 'YYYY-MM-DD' — dia programado da publicação
   visivel_cliente?: boolean;    // false = rascunho interno, ainda não vai pro portal

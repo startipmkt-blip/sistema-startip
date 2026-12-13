@@ -3,6 +3,7 @@ import { Badge } from '@/shared/ui/Badge';
 import { ETAPAS, ETAPA_INFO, driveInfo, type Etapa, type Post } from '@/modules/gestao-conteudo/types';
 import { GlassIcon } from '@/shared/ui/GlassIcon';
 import { miniaturaDrive, useArquivosPasta } from './CarrosselPasta';
+import { PublicacaoInfo } from './PublicacaoInfo';
 
 interface Props {
   post: Post;
@@ -16,10 +17,13 @@ interface Props {
   onExcluir?: () => void;
   /** Aprovação em conjunto: quantos já aprovaram e quem falta. */
   aprovacoes?: { feitos: number; total: number; faltam: string[] };
+  /** Cliente com publicação automática no Instagram ligada. */
+  automatico?: boolean;
 }
 
 export function PostCard({
   post, clienteNome, selecionado = false, onSelecionar, onEtapa, onPrevia, onEditar, onExcluir, aprovacoes,
+  automatico = false,
 }: Props) {
   const info = driveInfo(post.link_drive);
   const pasta = useArquivosPasta(info.tipo === 'pasta' ? info.id : undefined);
@@ -43,6 +47,7 @@ export function PostCard({
           <p className="text-xs text-slate-400">
             {post.formato}
             {post.dia_postagem && ` · ${new Date(post.dia_postagem + 'T00:00:00').toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' })}`}
+            {post.hora_postagem && ` ${post.hora_postagem.slice(0, 5)}`}
             {post.lembretes_enviados > 0 && ` · lembrete ${post.lembretes_enviados}x`}
           </p>
         </div>
@@ -94,6 +99,7 @@ export function PostCard({
           {aprovacoes.faltam.length > 0 && ` · faltam ${aprovacoes.faltam.join(', ')}`}
         </p>
       )}
+      <PublicacaoInfo post={post} automatico={automatico} />
       <div className="mt-1 flex flex-wrap items-center gap-1">
         <Badge tone={etapa.tone}><GlassIcon emoji={etapa.emoji} /> {etapa.label}</Badge>
         {post.refeito && post.etapa !== 'enviado' && <Badge tone="amber">Refeito · reenviar</Badge>}

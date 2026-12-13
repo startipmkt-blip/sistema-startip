@@ -11,8 +11,9 @@ import {
   useLembrarCliente, useMoverPosts, useMudarEtapa, useReenviarAlterados, useSalvarMeta,
 } from '@/modules/gestao-conteudo/api/gestaoApi';
 import {
-  ETAPAS, deslocarMes, driveInfo, mensagemAprovacao, mesLabel, type Etapa, type Post,
+  ETAPAS, deslocarMes, driveInfo, mensagemAprovacao, mesLabel, pendenciaPublicacao, type Etapa, type Post,
 } from '@/modules/gestao-conteudo/types';
+import { useLigarPublicacao } from '@/modules/gestao-conteudo/api/publicacaoApi';
 import { alertasDoCliente, contar, textoTempoMedio, type ClienteGestao } from '@/modules/gestao-conteudo/utils';
 import { semanasRotuladas } from '@/modules/gestao-conteudo/lib/semanas';
 import { videoDriveUrl } from './VideoDrive';
@@ -44,6 +45,8 @@ export function DetalheCliente({ cliente, mes, mesAtual, posts, etapaFiltro }: P
   const copiar = useCopiarMesAnterior();
   const mover = useMoverPosts();
   const salvarMeta = useSalvarMeta();
+  const ligarPublicacao = useLigarPublicacao();
+  const automatico = !!cliente.publicar_instagram;
 
   const [agrupar, setAgrupar] = useState<Agrupar>('semanas');
   const [aprovadoresAberto, setAprovadoresAberto] = useState(false);
@@ -89,8 +92,23 @@ export function DetalheCliente({ cliente, mes, mesAtual, posts, etapaFiltro }: P
     const escolhidos = posts.filter((p) => selecionados.includes(p.id));
     const semArquivo = escolhidos.filter((p) => driveInfo(p.link_drive).tipo === 'invalido').length;
     if (semArquivo && !confirm(`⚠ ${semArquivo} conteúdo(s) sem link do Drive válido (o cliente não verá a prévia). Continuar?`)) return;
+    // legenda preenchida depois da aprovação obriga o cliente a aprovar de novo
+    const incompletos = automatico ? escolhidos.filter((p) => pendenciaPublicacao(p).length > 0).length : 0;
+    if (incompletos && !confirm(`⚠ ${incompletos} conteúdo(s) sem data, hora, legenda ou arquivo para publicar no Instagram. A legenda precisa estar pronta antes da aprovação. Enviar mesmo assim?`)) return;
     setAviso(null);
     setMensagemEnvio(mensagemAprovacao({ link: link ?? '(link do cliente)' }));
+  }
+
+  async function alternarPublicacao() {
+    const pergunta = automatico
+      ? `Desligar a publicação automática no Instagram de ${cliente.nome}?`
+      : `Ligar a publicação automática no Instagram de ${cliente.nome}? Os posts aprovados pelo cliente passam a ser agendados.`;
+    if (!(await confirmar(pergunta))) return;
+    setAviso(null);
+    ligarPublicacao.mutate(
+      { clienteId: cliente.id, ligar: !automatico },
+      { onSuccess: () => ok(automatico ? 'Publicação automática desligada.' : 'Publicação automática ligada.'), onError: erro },
+    );
   }
 
   function confirmarEnvio() {
@@ -177,6 +195,7 @@ export function DetalheCliente({ cliente, mes, mesAtual, posts, etapaFiltro }: P
   const renderCard = (p: Post) => (
     <PostCard
       key={p.id} post={p}
+      automatico={automatico}
       selecionado={selecionados.includes(p.id)}
       onSelecionar={() => alternar(p.id)}
       onEtapa={(etapa) => mudarEtapa.mutate({ id: p.id, etapa, anterior: p.etapa })}
@@ -198,6 +217,7 @@ export function DetalheCliente({ cliente, mes, mesAtual, posts, etapaFiltro }: P
       <div className="flex flex-wrap items-center gap-2">
         <h2 className="text-lg font-semibold text-white">{cliente.nome}</h2>
         {alertas.length === 0 && posts.length > 0 && <Badge tone="green">Em dia</Badge>}
+        {automatico && <Badge tone="blue">Instagram automático</Badge>}
         {tempo && <span className="text-xs text-slate-400"><GlassIcon name="timer" /> responde em média em {tempo}</span>}
         <div className="ml-auto flex flex-wrap gap-2">
           <Button variant="secondary" onClick={copiarMesAnterior} disabled={copiar.isPending}>
@@ -237,6 +257,9 @@ export function DetalheCliente({ cliente, mes, mesAtual, posts, etapaFiltro }: P
           </Button>
           <Button variant="secondary" onClick={() => setAprovadoresAberto(true)}>
             <GlassIcon name="users" /> Aprovadores{aprovadoresAtivos.length >= 2 ? ` (${aprovadoresAtivos.length})` : ''}
+          </Button>
+          <Button variant="secondary" onClick={alternarPublicacao} disabled={ligarPublicacao.isPending}>
+            {automatico ? 'Desligar Instagram automático' : 'Ligar Instagram automático'}
           </Button>
           <Button onClick={() => abrirNovo(1)}>+ Novo conteúdo</Button>
         </div>

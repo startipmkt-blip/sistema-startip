@@ -199,7 +199,7 @@ serve(async (req) => {
 
     const { data: ideias } = await sb
       .from('conteudo_aprovacao')
-      .select('id, titulo, descricao, formato, semana, dia_postagem, status, justificativa, mes_referencia, link_drive, etapa, decidido_em')
+      .select('id, titulo, descricao, formato, semana, dia_postagem, status, justificativa, mes_referencia, link_drive, etapa, decidido_em, legenda, hora_postagem')
       .eq('cliente_id', (cli as any).id)
       .eq('categoria', categoria)
       .eq('mes_referencia', mes)

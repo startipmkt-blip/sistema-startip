@@ -26,6 +26,8 @@ interface Ideia {
   link_drive?: string | null;
   etapa?: string;
   decidido_em?: string | null;
+  legenda?: string;
+  hora_postagem?: string | null;
   votos?:{ aprovador_id: string; decisao: 'aprovado' | 'reprovado'; justificativa: string }[];
 }
 
@@ -297,6 +299,7 @@ Se algum precisar de ajuste, use "Não aprovado" nele antes.`)) return;
                         {i.dia_postagem && (
                           <span className="rounded-full bg-white/5 px-2 py-0.5 text-xs text-slate-300">
                             <GlassIcon name="calendar" /> postar em {new Date(`${i.dia_postagem}T00:00:00`).toLocaleDateString('pt-BR', { day: '2-digit', month: 'long' })}
+                            {i.hora_postagem && ` às ${i.hora_postagem.slice(0, 5)}`}
                           </span>
                         )}
                       </div>
@@ -335,6 +338,12 @@ Se algum precisar de ajuste, use "Não aprovado" nele antes.`)) return;
                       ) : null}
                       <h3 className="mb-1.5 text-base font-semibold text-slate-100">{i.titulo}</h3>
                       <p className="whitespace-pre-line text-sm leading-relaxed text-slate-300"><Linkify texto={i.descricao} /></p>
+                      {i.legenda && (
+                        <div className="mt-3 rounded-xl border border-white/10 bg-white/5 p-3">
+                          <p className="mb-1 text-xs font-semibold text-slate-400">Legenda do Instagram</p>
+                          <p className="whitespace-pre-line break-words text-sm text-slate-200">{i.legenda}</p>
+                        </div>
+                      )}
                       {emConjunto && i.status !== 'reprovado' && (
                         <div className="mt-3 flex flex-wrap gap-1.5">
                           {aprovadores.map((a) => {

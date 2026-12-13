@@ -115,7 +115,7 @@ export function RoteiroFormModal({ onClose, mes, clientes, clienteId, roteiro, i
             formato: form.formato,
             semana: dados.data_publicacao ? semanaParaDia(mesPost, dados.data_publicacao, form.semana) : Math.min(form.semana, 5),
             dia_postagem: dados.data_publicacao ?? null,
-            link_drive: null,
+            link_drive: null, hora_postagem: null, legenda: '',
           },
         });
       }

@@ -50,6 +50,39 @@ export interface Post {
   lembrete_em: string | null;
   lembretes_enviados: number;
   created_at: string;
+  // Publicação automática no Instagram (migration 0101).
+  hora_postagem: string | null;
+  legenda: string;
+  capa_path: string | null;
+  aprovado_cliente_em: string | null;
+  publicacao_status: PublicacaoStatus | null;
+  publicacao_erro: string | null;
+  publicado_em: string | null;
+}
+
+export type PublicacaoStatus =
+  | 'falta_informacao' | 'falta_capa' | 'agendado' | 'publicando' | 'publicado' | 'erro';
+
+export const PUBLICACAO_INFO: Record<PublicacaoStatus, { label: string; tone: 'blue' | 'amber' | 'green' | 'red' }> = {
+  falta_informacao: { label: 'Falta informação', tone: 'amber' },
+  falta_capa:       { label: 'Falta capa',       tone: 'amber' },
+  agendado:         { label: 'Agendado',         tone: 'blue'  },
+  publicando:       { label: 'Publicando',       tone: 'blue'  },
+  publicado:        { label: 'Publicado',        tone: 'green' },
+  erro:             { label: 'Erro',             tone: 'red'   },
+};
+
+/** Limite de legenda do Instagram. */
+export const LEGENDA_MAXIMA = 2200;
+
+/** O que falta preencher para o post poder ser agendado. */
+export function pendenciaPublicacao(p: Pick<Post, 'dia_postagem' | 'hora_postagem' | 'legenda' | 'link_drive'>): string[] {
+  return [
+    !p.dia_postagem && 'data',
+    !p.hora_postagem && 'hora',
+    !p.legenda?.trim() && 'legenda',
+    !p.link_drive?.trim() && 'arquivo do Drive',
+  ].filter((x): x is string => !!x);
 }
 
 export interface ConfigGestao {
@@ -198,7 +231,7 @@ export function formatarDuracao(ms: number): string {
 
 export type PostForm = Pick<
   Post,
-  'titulo' | 'descricao' | 'formato' | 'semana' | 'dia_postagem' | 'link_drive'
+  'titulo' | 'descricao' | 'formato' | 'semana' | 'dia_postagem' | 'link_drive' | 'hora_postagem' | 'legenda'
 >;
 
 export const FORMATO_OPCOES: { value: ConteudoTipo; label: string }[] = [

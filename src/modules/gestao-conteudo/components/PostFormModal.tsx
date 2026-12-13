@@ -6,7 +6,7 @@ import { Select } from '@/shared/ui/Select';
 import { Textarea } from '@/shared/ui/Textarea';
 import { useSalvarPost } from '@/modules/gestao-conteudo/api/gestaoApi';
 import {
-  FORMATO_CRIATIVO_OPCOES, FORMATO_OPCOES, deslocarMes, driveInfo, mesLabel, mesmoDiaEmOutroMes, type Categoria, type Post, type PostForm,
+  FORMATO_CRIATIVO_OPCOES, FORMATO_OPCOES, LEGENDA_MAXIMA, deslocarMes, driveInfo, mesLabel, mesmoDiaEmOutroMes, type Categoria, type Post, type PostForm,
 } from '@/modules/gestao-conteudo/types';
 import type { ConteudoTipo } from '@/modules/conteudo/types';
 import { semanaParaDia, semanasRotuladas } from '@/modules/gestao-conteudo/lib/semanas';
@@ -25,6 +25,7 @@ interface Props {
 
 const VAZIO: PostForm = {
   titulo: '', descricao: '', formato: 'reels', semana: 1, dia_postagem: null, link_drive: '',
+  hora_postagem: null, legenda: '',
 };
 
 export function PostFormModal({ open, onClose, clienteId, mes, post, semanaInicial, categoria = 'organico' }: Props) {
@@ -42,6 +43,7 @@ export function PostFormModal({ open, onClose, clienteId, mes, post, semanaInici
       ? {
         titulo: post.titulo, descricao: post.descricao, formato: post.formato,
         semana: post.semana, dia_postagem: post.dia_postagem, link_drive: post.link_drive ?? '',
+        hora_postagem: post.hora_postagem?.slice(0, 5) ?? null, legenda: post.legenda ?? '',
       }
       : { ...VAZIO, semana: semanaInicial ?? 1 });
   }, [open, post, semanaInicial, mes]);
@@ -94,7 +96,7 @@ export function PostFormModal({ open, onClose, clienteId, mes, post, semanaInici
         )}
         <Input label="Título *" value={form.titulo} onChange={(e) => set('titulo', e.target.value)}
           placeholder={criativo ? 'Ex: Criativo 01 — oferta de outubro' : 'Ex: Reels — bastidores da produção'} autoFocus />
-        <Textarea label={criativo ? 'Copy / descrição' : 'Legenda / descrição'} rows={3} value={form.descricao}
+        <Textarea label={criativo ? 'Copy / descrição' : 'Descrição / briefing'} rows={3} value={form.descricao}
           onChange={(e) => set('descricao', e.target.value)} />
         {criativo ? (
           <Select label="Formato" value={form.formato}
@@ -113,8 +115,24 @@ export function PostFormModal({ open, onClose, clienteId, mes, post, semanaInici
                 onChange={(e) => set('semana', Number(e.target.value))}
                 options={semanasRotuladas(mesForm).map((s) => ({ value: String(s.numero), label: s.label }))} />
             </div>
-            <Input label="Dia da postagem" type="date" value={form.dia_postagem ?? ''}
-              onChange={(e) => set('dia_postagem', e.target.value || null)} />
+            <div className="grid grid-cols-2 gap-3">
+              <Input label="Dia da postagem" type="date" value={form.dia_postagem ?? ''}
+                onChange={(e) => set('dia_postagem', e.target.value || null)} />
+              <Input label="Hora (Brasília)" type="time" value={form.hora_postagem ?? ''}
+                onChange={(e) => set('hora_postagem', e.target.value || null)} />
+            </div>
+            <div className="space-y-1">
+              <Textarea label="Legenda do Instagram" rows={4} maxLength={LEGENDA_MAXIMA} value={form.legenda}
+                onChange={(e) => set('legenda', e.target.value)} />
+              <p className="text-xs text-slate-400">
+                É o texto que vai para o Instagram, e o cliente vê na aprovação. {form.legenda.length}/{LEGENDA_MAXIMA}
+              </p>
+              {post?.publicacao_status && post.publicacao_status !== 'publicado' && (
+                <p className="text-xs text-amber-200">
+                  Este post já foi aprovado: se mudar o arquivo, a legenda ou o formato, o cliente precisa aprovar de novo.
+                </p>
+              )}
+            </div>
           </>
         )}
         <div className="space-y-1">

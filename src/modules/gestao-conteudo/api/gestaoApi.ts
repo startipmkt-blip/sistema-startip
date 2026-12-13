@@ -104,6 +104,7 @@ export function useSalvarPost() {
         ...p.dados,
         link_drive: p.dados.link_drive?.trim() || null,
         dia_postagem: p.dados.dia_postagem || null,
+        hora_postagem: p.dados.hora_postagem || null,
       };
       if (p.id) {
         // material trocado num post já enviado/reprovado: volta a pendente para o cliente rever
