@@ -14,6 +14,7 @@ import {
   ETAPAS, deslocarMes, driveInfo, mensagemAprovacao, mesLabel, pendenciaPublicacao, type Etapa, type Post,
 } from '@/modules/gestao-conteudo/types';
 import { useLigarPublicacao } from '@/modules/gestao-conteudo/api/publicacaoApi';
+import { ContaInstagram } from './ContaInstagram';
 import { alertasDoCliente, contar, textoTempoMedio, type ClienteGestao } from '@/modules/gestao-conteudo/utils';
 import { semanasRotuladas } from '@/modules/gestao-conteudo/lib/semanas';
 import { videoDriveUrl } from './VideoDrive';
@@ -283,6 +284,8 @@ export function DetalheCliente({ cliente, mes, mesAtual, posts, etapaFiltro }: P
           ))}
         </ul>
       )}
+
+      {automatico && <ContaInstagram cliente={cliente} />}
 
       {/* Metas */}
       <Card className="flex flex-wrap items-end gap-3 p-3">

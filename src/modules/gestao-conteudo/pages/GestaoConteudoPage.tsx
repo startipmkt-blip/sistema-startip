@@ -19,6 +19,7 @@ import { DetalheCliente } from '@/modules/gestao-conteudo/components/DetalheClie
 import { CriativosAba } from '@/modules/gestao-conteudo/components/CriativosAba';
 import { ConfigModal } from '@/modules/gestao-conteudo/components/ConfigModal';
 import { AvisosPublicacao } from '@/modules/gestao-conteudo/components/AvisosPublicacao';
+import { AvisoToken } from '@/modules/gestao-conteudo/components/AvisoToken';
 import { AgendaSemana, VisaoCarteira, VisaoTabela } from '@/modules/gestao-conteudo/components/VisoesCarteira';
 import { GlassIcon, glassify } from '@/shared/ui/GlassIcon';
 import { InspiracoesAba } from '@/modules/gestao-conteudo/inspiracoes/InspiracoesAba';
@@ -160,6 +161,7 @@ export function GestaoConteudoPage() {
 
       {aba === 'conteudos' && (
       <>
+      <AvisoToken ativo={clientes.some((c) => c.publicar_instagram)} />
       <AvisosPublicacao clientes={clientes} onAbrir={(id, m) => atualizar({ cliente: id, mes: m, visao: null, etapa: null })} />
 
       {/* Barra de controle: quem ver + como ver */}
