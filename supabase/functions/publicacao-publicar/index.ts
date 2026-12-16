@@ -1,6 +1,7 @@
 // =============================================================
 // publicacao-publicar — publica no Instagram os posts agendados que já chegaram na hora.
-// Chamada a cada poucos minutos pela Action "Publicar no Instagram" (header x-publicacao-token).
+// Chamada a cada minuto pelo pg_cron do Supabase (header x-cron-segredo) e, de reserva, pela Action
+// "Publicar no Instagram" (header x-publicacao-token).
 // O token da Meta fica no segredo META_PUBLICACAO_TOKEN.
 //
 // Segurança contra post duplicado: o post é "reservado" (agendado → publicando) antes de falar
@@ -112,14 +113,47 @@ async function publicar(sb: ReturnType<typeof createClient>, post: Post, igUserI
   }
 }
 
+/** Pede ao GitHub para preparar os arquivos novos (o preparo usa ffmpeg e não roda aqui). */
+async function dispararPreparo(sb: ReturnType<typeof createClient>): Promise<string> {
+  const gh = Deno.env.get('GH_DISPATCH_TOKEN') ?? '';
+  if (!gh) return 'sem GH_DISPATCH_TOKEN';
+  const { count } = await sb.from('conteudo_aprovacao')
+    .select('id', { count: 'exact', head: true }).eq('preparo_status', 'pendente');
+  if (!count) return 'nada a preparar';
+  const { data: c } = await sb.from('publicacao_cron').select('ultimo_disparo').eq('id', 1).maybeSingle();
+  if (c?.ultimo_disparo && Date.now() - Date.parse(c.ultimo_disparo) < 3 * 60_000) return 'aguardando';
+  await sb.from('publicacao_cron').update({ ultimo_disparo: new Date().toISOString() }).eq('id', 1);
+  const r = await fetch(
+    'https://api.github.com/repos/startipmkt-blip/sistema-startip/actions/workflows/preparar-publicacao.yml/dispatches',
+    {
+      method: 'POST',
+      headers: {
+        authorization: `Bearer ${gh}`, accept: 'application/vnd.github+json',
+        'x-github-api-version': '2022-11-28', 'user-agent': 'startip-os',
+      },
+      body: JSON.stringify({ ref: 'main' }),
+    },
+  );
+  return r.status === 204 ? 'preparo disparado' : `GitHub respondeu ${r.status}`;
+}
+
 serve(async (req) => {
   if (req.method !== 'POST') return json({ ok: false, error: 'method' }, 405);
+  const sb = createClient(Deno.env.get('SUPABASE_URL')!, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!);
+
+  // quem chama: a Action (x-publicacao-token) ou o pg_cron do Supabase (x-cron-segredo, guardado só no banco)
   const segredo = Deno.env.get('PUBLICACAO_TOKEN') ?? '';
-  if (!segredo || req.headers.get('x-publicacao-token') !== segredo) return json({ ok: false, error: 'não autorizado' }, 401);
+  const porToken = !!segredo && req.headers.get('x-publicacao-token') === segredo;
+  let porCron = false;
+  const cabecalhoCron = req.headers.get('x-cron-segredo') ?? '';
+  if (!porToken && cabecalhoCron) {
+    const { data } = await sb.from('publicacao_cron').select('segredo').eq('id', 1).maybeSingle();
+    porCron = !!data?.segredo && data.segredo === cabecalhoCron;
+  }
+  if (!porToken && !porCron) return json({ ok: false, error: 'não autorizado' }, 401);
+
   TOKEN = Deno.env.get('META_PUBLICACAO_TOKEN') ?? '';
   if (!TOKEN) return json({ ok: false, error: 'META_PUBLICACAO_TOKEN não configurado' }, 400);
-
-  const sb = createClient(Deno.env.get('SUPABASE_URL')!, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!);
 
   const { data: candidatos, error } = await sb.from('conteudo_aprovacao')
     .select('id, cliente_id, formato, dia_postagem, hora_postagem, legenda, capa_path, midia')
@@ -176,5 +210,6 @@ serve(async (req) => {
     }
   }
 
-  return json({ ok: true, ...resumo });
+  const preparo = await dispararPreparo(sb).catch((e) => `falhou: ${(e as Error).message}`);
+  return json({ ok: true, ...resumo, preparo });
 });
