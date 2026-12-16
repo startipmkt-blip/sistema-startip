@@ -1,10 +1,11 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Modal } from '@/shared/ui/Modal';
 import { Button } from '@/shared/ui/Button';
 import { Input } from '@/shared/ui/Input';
 import { Select } from '@/shared/ui/Select';
 import { Textarea } from '@/shared/ui/Textarea';
 import { useSalvarPost } from '@/modules/gestao-conteudo/api/gestaoApi';
+import { useEnviarCapa } from '@/modules/gestao-conteudo/api/publicacaoApi';
 import {
   FORMATO_CRIATIVO_OPCOES, FORMATO_OPCOES, LEGENDA_MAXIMA, deslocarMes, driveInfo, mesLabel, mesmoDiaEmOutroMes, type Categoria, type Post, type PostForm,
 } from '@/modules/gestao-conteudo/types';
@@ -31,6 +32,9 @@ const VAZIO: PostForm = {
 export function PostFormModal({ open, onClose, clienteId, mes, post, semanaInicial, categoria = 'organico' }: Props) {
   const criativo = categoria === 'criativo';
   const salvar = useSalvarPost();
+  const enviarCapa = useEnviarCapa();
+  const [capa, setCapa] = useState<File | null>(null);
+  const capaInput = useRef<HTMLInputElement>(null);
   const [form, setForm] = useState<PostForm>(VAZIO);
   const [erro, setErro] = useState<string | null>(null);
   const [mesForm, setMesForm] = useState(mes);
@@ -38,6 +42,7 @@ export function PostFormModal({ open, onClose, clienteId, mes, post, semanaInici
   useEffect(() => {
     if (!open) return;
     setErro(null);
+    setCapa(null);
     setMesForm(mes);
     setForm(post
       ? {
@@ -70,7 +75,20 @@ export function PostFormModal({ open, onClose, clienteId, mes, post, semanaInici
     salvar.mutate(
       { id: post?.id, clienteId, mes: mesForm, categoria, dados: { ...form, titulo: form.titulo.trim() } },
       {
-        onSuccess: onClose,
+        onSuccess: async (id) => {
+          // a capa é do Instagram e vai separada do link do Drive (não afeta a prévia do cliente)
+          if (capa && id) {
+            try {
+              await enviarCapa.mutateAsync({
+                post: { id, cliente_id: clienteId, capa_path: post?.capa_path ?? null } as Post, file: capa,
+              });
+            } catch (e) {
+              setErro(`O post foi salvo, mas a capa não subiu: ${(e as Error).message}`);
+              return;
+            }
+          }
+          onClose();
+        },
         onError: (e) => setErro(`Não foi possível salvar: ${(e as Error).message}`),
       },
     );
@@ -84,8 +102,8 @@ export function PostFormModal({ open, onClose, clienteId, mes, post, semanaInici
       footer={
         <>
           <Button variant="secondary" onClick={onClose}>Cancelar</Button>
-          <Button onClick={handleSalvar} disabled={salvar.isPending}>
-            {salvar.isPending ? 'Salvando…' : 'Salvar'}
+          <Button onClick={handleSalvar} disabled={salvar.isPending || enviarCapa.isPending}>
+            {salvar.isPending || enviarCapa.isPending ? 'Salvando…' : 'Salvar'}
           </Button>
         </>
       }
@@ -145,6 +163,27 @@ export function PostFormModal({ open, onClose, clienteId, mes, post, semanaInici
             No Drive: Compartilhar → "Qualquer pessoa com o link" → Copiar link.
           </p>
         </div>
+        {!criativo && form.formato === 'reels' && (
+          <div className="space-y-1">
+            <p className="text-sm font-medium text-slate-200">Capa do Reels (Instagram)</p>
+            <div className="flex flex-wrap items-center gap-2">
+              <Button variant="secondary" onClick={() => capaInput.current?.click()}>
+                {capa || post?.capa_path ? 'Trocar capa' : 'Escolher capa'}
+              </Button>
+              <span className="text-xs text-slate-300">
+                {capa ? capa.name : post?.capa_path ? 'Capa já enviada' : 'Nenhuma capa'}
+              </span>
+              <input
+                ref={capaInput} type="file" accept="image/*" className="hidden"
+                onChange={(e) => { setCapa(e.target.files?.[0] ?? null); e.target.value = ''; }}
+              />
+            </div>
+            <p className="text-xs text-slate-400">
+              Imagem JPG ou PNG, enviada junto ao salvar. Vai só para o Instagram: não use o link do Drive para a capa,
+              senão o vídeo não abre na aprovação do cliente.
+            </p>
+          </div>
+        )}
       </div>
     </Modal>
   );

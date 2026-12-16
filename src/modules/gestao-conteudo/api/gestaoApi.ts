@@ -98,8 +98,8 @@ function useInvalidar() {
 export function useSalvarPost() {
   const invalidar = useInvalidar();
   return useMutation({
-    mutationFn: async (p: { id?: string; clienteId: string; mes: string; dados: PostForm; categoria?: Categoria }) => {
-      if (IS_DEMO) return;
+    mutationFn: async (p: { id?: string; clienteId: string; mes: string; dados: PostForm; categoria?: Categoria }): Promise<string | undefined> => {
+      if (IS_DEMO) return undefined;
       const payload = {
         ...p.dados,
         link_drive: p.dados.link_drive?.trim() || null,
@@ -121,8 +121,10 @@ export function useSalvarPost() {
             : { ...payload, mes_referencia: p.mes }) as never)
           .eq('id', p.id);
         if (error) throw error;
-      } else {
-        const { error } = await supabase.from('conteudo_aprovacao').insert({
+        return p.id;
+      }
+      {
+        const { data, error } = await supabase.from('conteudo_aprovacao').insert({
           ...payload,
           cliente_id: p.clienteId,
           mes_referencia: p.mes,
@@ -130,8 +132,9 @@ export function useSalvarPost() {
           // nasce interno: o cliente só vê depois de "enviar para aprovação"
           visivel_cliente: false,
           etapa: 'em_edicao',
-        } as never);
+        } as never).select('id').single();
         if (error) throw error;
+        return (data as { id: string }).id;
       }
     },
     onSuccess: invalidar,
