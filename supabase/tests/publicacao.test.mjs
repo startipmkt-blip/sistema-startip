@@ -14,6 +14,7 @@ const ler = (n) => readFileSync(join(aqui, '../migrations', n), 'utf8');
 
 await db.exec(`
   create role authenticated;
+  create role anon;
   create schema auth;
   create function auth.uid() returns uuid language sql as
     $$ select case when current_setting('t.quem', true) in ('equipe','cliente')
@@ -38,6 +39,7 @@ const m48 = ler('0048_gestao_conteudo.sql');
 await db.exec(m48.slice(m48.indexOf('create or replace function public.conteudo_aprovacao_sync_etapa')));
 await db.exec(ler('0101_publicacao_instagram.sql'));
 await db.exec(ler('0102_preparo_midia.sql'));
+await db.exec(ler('0104_agendar_sem_aprovacao.sql'));
 
 let falhas = 0;
 const ok = (c, n) => { console.log(`${c ? '  PASS' : '  FAIL'}  ${n}`); if (!c) falhas += 1; };
@@ -183,6 +185,42 @@ await q('update public.clientes set publicar_instagram = true where id=$1', [des
 ok((await ler1(id)).publicacao_status === 'agendado', 'ligar o cliente recalcula os posts');
 await q('update public.clientes set publicar_instagram = false where id=$1', [desligado]);
 ok((await ler1(id)).publicacao_status === null, 'desligar tira da fila');
+
+console.log('\nAgendar sem aprovação do cliente');
+id = await novo();
+await como('equipe');
+await mudar(id, `status='aprovado', etapa='aprovado'`);
+const agendar = (i, v = true) => q('select public.agendar_publicacao_equipe($1,$2)', [i, v]);
+await agendar(id);
+p = await ler1(id);
+ok(p.aprovado_cliente_em && p.aprovacao_manual && p.publicacao_status === 'agendado' && p.preparo_status === 'pendente',
+  'equipe agenda sem o cliente e o arquivo entra no preparo');
+p = await mudar(id, `legenda = 'ajustada'`);
+ok(p.status === 'aprovado' && p.aprovacao_manual && p.publicacao_status === 'agendado', 'editar a legenda não derruba o agendamento da equipe');
+await agendar(id, false);
+p = await ler1(id);
+ok(!p.aprovado_cliente_em && !p.aprovacao_manual && p.publicacao_status === null, 'desfazer volta ao estado anterior');
+let negou = false;
+try { await agendar(id, false); } catch { negou = true; }
+ok(negou, 'não desfaz o que não foi agendado pela equipe');
+id = await novo();
+await como('equipe');
+negou = false;
+try { await agendar(id); } catch { negou = true; }
+ok(negou, 'post ainda não aprovado não agenda');
+await mudar(id, `status='aprovado', etapa='aprovado'`);
+await como('cliente');
+negou = false;
+try { await agendar(id); } catch { negou = true; }
+ok(negou, 'cliente do portal não agenda');
+await como('equipe');
+await agendar(id);
+await como('cliente');
+p = await mudar(id, `status='reprovado'`);
+ok(!p.aprovado_cliente_em && !p.aprovacao_manual && p.publicacao_status === null, 'cliente reprovou: agendamento cai');
+await como('equipe');
+p = await mudar(id, `aprovacao_manual = true, aprovado_cliente_em = now()`);
+ok(!p.aprovacao_manual && !p.aprovado_cliente_em, 'equipe não liga o agendamento por UPDATE direto');
 
 console.log(falhas ? `\n${falhas} FALHA(S)` : '\nTudo passou');
 process.exit(falhas ? 1 : 0);

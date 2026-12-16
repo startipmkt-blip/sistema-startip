@@ -55,6 +55,8 @@ export interface Post {
   legenda: string;
   capa_path: string | null;
   aprovado_cliente_em: string | null;
+  /** Agendado pela equipe, sem a aprovação do cliente no sistema (migration 0104). */
+  aprovacao_manual?: boolean;
   publicacao_status: PublicacaoStatus | null;
   publicacao_erro: string | null;
   publicado_em: string | null;

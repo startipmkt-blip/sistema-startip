@@ -74,6 +74,21 @@ export function useTentarDeNovo() {
   });
 }
 
+/** Equipe agenda (ou desfaz) a publicação sem esperar a aprovação do cliente no sistema. */
+export function useAgendarEquipe() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async (p: { id: string; agendar: boolean }) => {
+      if (IS_DEMO) return;
+      const { error } = await supabase.rpc(
+        'agendar_publicacao_equipe' as never, { p_id: p.id, p_agendar: p.agendar } as never,
+      );
+      if (error) throw error;
+    },
+    onSuccess: () => qc.invalidateQueries({ queryKey: ['gestao-conteudo'] }),
+  });
+}
+
 /** Data passou sem a aprovação do cliente: não publica, só avisa. */
 export function passouSemAprovacao(p: Post): boolean {
   if (!p.dia_postagem || p.aprovado_cliente_em) return false;
