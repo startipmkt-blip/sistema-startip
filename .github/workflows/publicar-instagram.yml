@@ -1,0 +1,30 @@
+name: Publicar no Instagram
+
+# Chama a função que publica os posts agendados que já chegaram na hora.
+# O log é público: a resposta só traz contagens, nunca dados de cliente.
+on:
+  schedule:
+    - cron: '*/5 * * * *'
+  workflow_dispatch:
+
+concurrency:
+  group: publicar-instagram
+  cancel-in-progress: false
+
+jobs:
+  publicar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Publicar
+        env:
+          SUPA_URL: ${{ secrets.VITE_SUPABASE_URL }}
+          PUBLICACAO_TOKEN: ${{ secrets.PUBLICACAO_TOKEN }}
+        run: |
+          if [ -z "$SUPA_URL" ] || [ -z "$PUBLICACAO_TOKEN" ]; then
+            echo "Publicação ainda não configurada (faltam segredos). Nada a fazer."
+            exit 0
+          fi
+          curl -sS --max-time 240 -X POST "$SUPA_URL/functions/v1/publicacao-publicar" \
+            -H "x-publicacao-token: $PUBLICACAO_TOKEN" -H "content-type: application/json" -d '{}' \
+            -w '\nHTTP %{http_code}\n'
