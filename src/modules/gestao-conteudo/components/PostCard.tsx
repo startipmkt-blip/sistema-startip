@@ -100,6 +100,20 @@ export function PostCard({
         </p>
       )}
       <PublicacaoInfo post={post} automatico={automatico} />
+      {(post.etapa === 'aprovado' || post.etapa === 'programado') && (
+        <button
+          type="button"
+          onClick={() => {
+            if (window.confirm(`Marcar "${post.titulo}" como publicado?\n\nUse depois de postar no Instagram. A publicação automática deixa de cuidar deste post.`)) {
+              onEtapa('publicado');
+            }
+          }}
+          className="mt-1.5 w-full rounded border border-emerald-400/30 bg-emerald-500/10 px-2 py-1 text-xs font-medium text-emerald-200 hover:bg-emerald-500/20"
+          title="Já postei este conteúdo manualmente"
+        >
+          <GlassIcon emoji="🚀" /> Marcar como publicado
+        </button>
+      )}
       <div className="mt-1 flex flex-wrap items-center gap-1">
         <Badge tone={etapa.tone}><GlassIcon emoji={etapa.emoji} /> {etapa.label}</Badge>
         {post.refeito && post.etapa !== 'enviado' && <Badge tone="amber">Refeito · reenviar</Badge>}
