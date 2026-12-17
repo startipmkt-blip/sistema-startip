@@ -15,13 +15,14 @@ interface Props {
 }
 
 type Grupo = 'acao' | 'cliente' | 'concluido';
-type EtapaVisual = 'producao' | 'aprovacao' | 'aprovado' | 'concluido';
+type EtapaVisual = 'producao' | 'aprovacao' | 'aprovado' | 'programado' | 'concluido';
 
 const ETAPAS_VISUAIS: { id: EtapaVisual; label: string; cor: string; texto: string }[] = [
   { id: 'producao', label: 'Produção', cor: 'bg-slate-600', texto: 'text-[white]' },
   { id: 'aprovacao', label: 'Aguardando aprovação', cor: 'bg-amber-400', texto: 'text-slate-950' },
   { id: 'aprovado', label: 'Aprovado, pronto para programar', cor: 'bg-sky-700', texto: 'text-[white]' },
-  { id: 'concluido', label: 'Concluído', cor: 'bg-emerald-500', texto: 'text-slate-950' },
+  { id: 'programado', label: 'Programado', cor: 'bg-indigo-500', texto: 'text-[white]' },
+  { id: 'concluido', label: 'Publicado', cor: 'bg-emerald-500', texto: 'text-slate-950' },
 ];
 
 const GRUPOS: { id: Grupo; titulo: string }[] = [
@@ -35,7 +36,8 @@ function etapasVisuais(n: Record<Etapa, number>): Record<EtapaVisual, number> {
     producao: n.em_edicao + n.editado,
     aprovacao: n.enviado + n.reprovado,
     aprovado: n.aprovado,
-    concluido: n.programado + n.publicado,
+    programado: n.programado,
+    concluido: n.publicado,
   };
 }
 
