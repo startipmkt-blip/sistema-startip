@@ -6,6 +6,7 @@ import { useCrmLeads } from '@/modules/crm/api/crmApi';
 import { navItems, moduloKey } from '@/shared/layout/navigation';
 import { podeAcessarModulo } from '@/shared/auth/permissions';
 import { GlassIcon } from '@/shared/ui/GlassIcon';
+import { abrirAtalhos } from '@/shared/layout/AtalhosGuia';
 
 interface Acao {
   id: string;
@@ -182,7 +183,7 @@ export function CommandPalette() {
         </ul>
         <div className="hidden items-center justify-between border-t border-white/10 px-3 py-1.5 text-xs text-slate-400 sm:flex">
           <span>↑↓ navegar · ↵ abrir</span>
-          <span>Ctrl+K para alternar</span>
+          <button onClick={() => { setAberto(false); abrirAtalhos(); }} className="hover:text-white">Ver atalhos (?)</button>
         </div>
       </div>
     </div>

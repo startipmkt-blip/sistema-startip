@@ -5,6 +5,7 @@ import { TemaToggle } from '@/shared/layout/TemaToggle';
 import { GlassIcon } from '@/shared/ui/GlassIcon';
 import { BrandMark } from '@/shared/ui/BrandMark';
 import { itemDaRota } from '@/shared/layout/navigation';
+import { abrirAtalhos } from '@/shared/layout/AtalhosGuia';
 
 const abrirBusca = () => window.dispatchEvent(new Event('commandpalette:open'));
 
@@ -69,6 +70,9 @@ export function Topbar({ onAbrirMenu, ocultarHamburguer = false, menuRecolhido =
       <div className="flex h-14 shrink-0 items-center gap-1">
         <button type="button" onClick={abrirBusca} className="crm-icon-btn md:hidden" aria-label="Buscar">
           <GlassIcon name="search" className="h-[18px] w-[18px]" tone="slate" />
+        </button>
+        <button type="button" onClick={abrirAtalhos} className="crm-icon-btn hidden text-sm font-semibold md:flex" title="Atalhos do teclado (?)" aria-label="Atalhos do teclado">
+          ?
         </button>
         <div className="lg:hidden"><TemaToggle /></div>
         <button type="button" onClick={() => void signOut()} className="crm-icon-btn hidden sm:flex lg:hidden" title="Sair" aria-label="Sair">
