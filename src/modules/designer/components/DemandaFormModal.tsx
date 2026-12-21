@@ -275,7 +275,10 @@ ${r.cronometroErro}`);
         <Escolha
           value={clienteId}
           onChange={(e) => setClienteId(e.target.value)}
-          opcoes={[{ value: '', label: '— sem cliente —' }, ...((clientes ?? []).map((c) => ({ value: c.id, label: c.nome })))]}
+          opcoes={[{ value: '', label: '— sem cliente —' }, ...((clientes ?? [])
+            // Inativos não aparecem; o cliente já salvo na demanda continua na lista.
+            .filter((c) => c.status !== 'inativo' || c.id === clienteId)
+            .map((c) => ({ value: c.id, label: c.nome })))]}
         />
       </Campo>
       {clienteId && (
