@@ -102,7 +102,7 @@ export function DemandaFormModal({ open, onClose, demanda, setorInicial }: Props
   const { data: clientes } = useClientes('');
   const clienteOptions = [
     { value: '', label: 'Interna (sem cliente)' },
-    ...(clientes ?? []).map((c) => ({ value: c.id, label: c.nome })),
+    ...(clientes ?? []).map((c) => ({ value: c.id, label: c.nome, inativo: c.status === 'inativo' })),
   ];
 
   const [form, setForm] = useState(() => {
@@ -306,7 +306,7 @@ export function DemandaFormModal({ open, onClose, demanda, setorInicial }: Props
 
       <div className="grid gap-4 sm:grid-cols-2">
         <Campo label="Cliente" caixaAlta>
-          <Escolha opcoes={clienteOptions} value={form.cliente_id ?? ''} onChange={(e) => set('cliente_id', e.target.value)} />
+          <Escolha opcoes={clienteOptions.filter((o) => !('inativo' in o && o.inativo) || o.value === form.cliente_id)} value={form.cliente_id ?? ''} onChange={(e) => set('cliente_id', e.target.value)} />
         </Campo>
         <Campo label="Setor" caixaAlta>
           <Escolha

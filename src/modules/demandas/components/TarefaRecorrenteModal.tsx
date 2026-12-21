@@ -60,7 +60,10 @@ export function TarefaRecorrenteModal({ open, onClose, tarefa }: Props) {
   const { data: clientes } = useClientes('');
   const clienteOptions = [
     { value: '', label: 'Interna (sem cliente)' },
-    ...(clientes ?? []).map((c) => ({ value: c.id, label: c.nome })),
+    // Inativos não aparecem; o cliente já salvo na tarefa continua na lista.
+    ...(clientes ?? [])
+      .filter((c) => c.status !== 'inativo' || c.id === form.cliente_id)
+      .map((c) => ({ value: c.id, label: c.nome })),
   ];
   // Anexos enviados nesta abertura: se cancelar, somem do storage.
   const [novos, setNovos] = useState<string[]>([]);
