@@ -191,7 +191,7 @@ serve(async (req) => {
 
     try {
       if (agora - quando > ATRASO_MAXIMO_MIN * 60_000) {
-        throw new ErroPublicacao('Passou mais de 2 horas do horário marcado, então não publiquei sozinho. Use "Tentar de novo" para publicar agora.');
+        throw new ErroPublicacao('Passou mais de 2 horas do horário marcado, então não publiquei sozinho. Edite o post e escolha uma nova data e hora para publicar.');
       }
       const { data: cliente } = await sb.from('clientes')
         .select('ig_user_id, publicar_instagram').eq('id', p.cliente_id).maybeSingle();
