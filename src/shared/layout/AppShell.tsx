@@ -17,6 +17,8 @@ export function AppShell() {
   const { isCliente } = useAuth();
   const { pathname } = useLocation();
   const [menuAberto, setMenuAberto] = useState(false);
+  const [recolhido, setRecolhido] = useState(() => { try { return localStorage.getItem('startip-os:menu-recolhido') === '1'; } catch { return false; } });
+  const alternarRecolhido = useCallback(() => setRecolhido((r) => { try { localStorage.setItem('startip-os:menu-recolhido', r ? '0' : '1'); } catch { /* privado */ } return !r; }), []);
   const fecharMenu = useCallback(() => setMenuAberto(false), []);
   const abrirMenu = useCallback(() => setMenuAberto(true), []);
 
@@ -26,10 +28,10 @@ export function AppShell() {
 
   return (
     // 100dvh: no celular o 100vh conta a barra de endereço e corta o rodapé.
-    <div className="flex h-screen h-[100dvh]">
-      <Sidebar aberto={menuAberto} onFechar={fecharMenu} />
+    <div className="crm-workspace flex h-screen h-[100dvh]">
+      <Sidebar aberto={menuAberto} onFechar={fecharMenu} recolhido={recolhido} onRecolher={alternarRecolhido} />
       <div className="flex min-w-0 flex-1 flex-col">
-        <Topbar onAbrirMenu={abrirMenu} />
+        <Topbar onAbrirMenu={abrirMenu} menuRecolhido={recolhido} onReabrir={alternarRecolhido} />
         <DemoBanner />
         <main
           id="conteudo"

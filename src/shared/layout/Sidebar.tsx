@@ -1,22 +1,26 @@
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import { NavLink } from 'react-router-dom';
-import { Icon } from '@/shared/ui/Icon';
 import { navGrupos, moduloKey, type NavItem } from '@/shared/layout/navigation';
 import { useAuth } from '@/shared/auth/AuthProvider';
 import { BrandMark } from '@/shared/ui/BrandMark';
 import { GlassIcon } from '@/shared/ui/GlassIcon';
+import { TemaToggle } from '@/shared/layout/TemaToggle';
 import { useAvisosIdeias } from '@/modules/gestao-conteudo/components/revisao/useAvisosIdeias';
 
 interface Props {
-  aberto: boolean;
+  aberto: boolean; // gaveta do celular
   onFechar: () => void;
+  recolhido: boolean; // menu fixo recolhido (desktop)
+  onRecolher: () => void;
 }
 
-export function Sidebar({ aberto, onFechar }: Props) {
+// Menu no estilo do CRM Fluxo: cartão flutuante branco, cartão do workspace, seções recolhíveis,
+// item ativo em azul claro e bloco "Conta" no rodapé.
+export function Sidebar({ aberto, onFechar, recolhido, onRecolher }: Props) {
   const { isEquipe, podeAcessar, profile, isAdmin, signOut } = useAuth();
   const avisoIdeias = useAvisosIdeias();
+  const [fechados, setFechados] = useState<Record<string, boolean>>({});
 
-  // Gaveta aberta: Esc fecha e o conteúdo atrás não rola junto com o dedo.
   useEffect(() => {
     if (!aberto) return;
     const onKey = (e: KeyboardEvent) => e.key === 'Escape' && onFechar();
@@ -32,103 +36,112 @@ export function Sidebar({ aberto, onFechar }: Props) {
   const visivel = (item: NavItem) =>
     !(item.equipeOnly && !isEquipe) && (item.comingSoon || podeAcessar(moduloKey(item)));
 
+  const nome = profile?.nome ?? 'Equipe Startip';
+  const iniciais = nome.replace(/\(.*?\)/g, '').trim().split(/\s+/).map((p) => p[0]).slice(0, 2).join('').toUpperCase();
+
   const nav = (
-    <nav className="nav-dark flex-1 space-y-5 overflow-y-auto overscroll-contain px-3 py-4">
+    <nav className="crm-nav" aria-label="Seções">
       {navGrupos.map((grupo) => {
         const itens = grupo.itens.filter(visivel);
         if (itens.length === 0) return null;
+        const chave = grupo.titulo ?? 'topo';
+        const fechado = !!grupo.titulo && fechados[chave];
         return (
-          <div key={grupo.titulo ?? 'topo'}>
+          <div key={chave} className="crm-nav-group">
             {grupo.titulo && (
-              <div className="nav-grupo mb-1.5 px-3 text-[10.5px] font-semibold uppercase tracking-[0.12em] text-slate-400/80">
-                {grupo.titulo}
-              </div>
+              <button
+                type="button"
+                className="crm-nav-head"
+                aria-expanded={!fechado}
+                onClick={() => setFechados((f) => ({ ...f, [chave]: !f[chave] }))}
+              >
+                <span>{grupo.titulo}</span>
+                <svg viewBox="0 0 20 20" className="h-3 w-3" aria-hidden style={{ transform: fechado ? 'rotate(-90deg)' : undefined }}>
+                  <path d="m5 8 5 5 5-5" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
+                </svg>
+              </button>
             )}
-            <div className="space-y-0.5">
-              {itens.map((item) => (
-                <NavLink
-                  key={item.to}
-                  to={item.to}
-                  onClick={onFechar}
-                  className={({ isActive }) =>
-                    `flex items-center gap-3 rounded-lg px-3 py-2.5 text-[15px] font-medium transition-colors lg:py-2 lg:text-sm ${
-                      isActive
-                        ? 'nav-ativo bg-brand-500/15 text-white'
-                        : 'text-slate-300 hover:bg-white/[0.06] hover:text-white'
-                    }`
-                  }
-                >
-                  {({ isActive }) => (
-                    <>
-                      <GlassIcon name={item.icon} tone={isActive ? 'brand' : 'slate'} className="h-[18px] w-[18px]" />
-                      <span className="truncate">{item.label}</span>
-                      {item.to === '/gestao-conteudo' && avisoIdeias && (
-                        <span title={avisoIdeias.texto} className="ml-auto min-w-[1.25rem] rounded-full bg-red-600 px-1.5 py-0.5 text-center text-[11px] font-bold leading-none text-[#ffffff]">
-                          {avisoIdeias.total > 99 ? '99+' : avisoIdeias.total}
-                        </span>
-                      )}
-                    </>
-                  )}
-                </NavLink>
-              ))}
-            </div>
+            {!fechado && itens.map((item) => (
+              <NavLink
+                key={item.to}
+                to={item.to}
+                onClick={onFechar}
+                className={({ isActive }) => `crm-nav-item${isActive ? ' crm-ativo' : ''}`}
+              >
+                {({ isActive }) => (
+                  <>
+                    <GlassIcon name={item.icon} tone={isActive ? 'brand' : 'slate'} className="h-[18px] w-[18px]" />
+                    <span className="truncate">{item.label}</span>
+                    {item.to === '/gestao-conteudo' && avisoIdeias && (
+                      <span title={avisoIdeias.texto} className="crm-nav-count crm-nav-count-red">
+                        {avisoIdeias.total > 99 ? '99+' : avisoIdeias.total}
+                      </span>
+                    )}
+                  </>
+                )}
+              </NavLink>
+            ))}
           </div>
         );
       })}
     </nav>
   );
 
-  const nome = profile?.nome ?? 'Equipe Startip';
-  const iniciais = nome.replace(/\(.*?\)/g, '').trim().split(/\s+/).map((p) => p[0]).slice(0, 2).join('').toUpperCase();
-  const rodape = (
-    <div className="side-user flex items-center gap-3 border-t border-white/[0.08] px-4 py-3.5">
-      <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[#12324a] font-display text-xs font-bold">
-        {iniciais}
-      </div>
-      <div className="min-w-0 flex-1">
-        <div className="truncate text-sm font-semibold">{nome}</div>
-        <div className="side-user-sub truncate text-xs">{profile?.cargo ?? (isAdmin ? 'Admin' : 'Equipe')}</div>
-      </div>
-      {/* No celular o "Sair" mora aqui (o topo fica só com busca e tema). */}
-      <button
-        onClick={() => void signOut()}
-        className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg text-slate-400 hover:bg-white/10 hover:text-white lg:hidden"
-        aria-label="Sair"
-        title="Sair"
-      >
-        <Icon name="logout" className="h-[18px] w-[18px]" />
+  const conta = (
+    <nav className="crm-nav crm-account" aria-label="Conta">
+      <TemaToggle variant="menu" />
+      <button type="button" className="crm-nav-item" onClick={() => void signOut()}>
+        <GlassIcon name="logout" className="h-[18px] w-[18px]" tone="slate" />
+        <span className="truncate">Sair</span>
       </button>
+    </nav>
+  );
+
+  const workspace = (
+    <div className="crm-ws">
+      <div className="crm-ws-icon" aria-hidden>{iniciais || 'S'}</div>
+      <div className="min-w-0">
+        <div className="crm-ws-name">{nome}</div>
+        <div className="crm-ws-sub">{profile?.cargo ?? (isAdmin ? 'ADMIN' : 'EQUIPE')}</div>
+      </div>
     </div>
+  );
+
+  const colapsar = (
+    <button type="button" className="crm-icon-btn" onClick={onRecolher} aria-label="Recolher menu" title="Recolher menu">
+      <svg viewBox="0 0 20 20" className="h-[18px] w-[18px]" aria-hidden>
+        <path d="M12 5 7 10l5 5" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" />
+      </svg>
+    </button>
   );
 
   return (
     <>
-      {/* Desktop: menu fixo */}
-      <aside className="sidebar-dark hidden w-64 shrink-0 flex-col border-r border-white/[0.08] bg-[#0e151d] lg:flex">
-        <div className="flex h-16 items-center px-5">
-          <BrandMark sub="OS" />
+      {/* Desktop: cartão flutuante */}
+      <aside className={`crm-sidebar hidden lg:flex${recolhido ? ' crm-recolhido' : ''}`} aria-label="Menu principal">
+        <div className="crm-brand-row">
+          <BrandMark sub="" />
+          {colapsar}
         </div>
+        {workspace}
         {nav}
-        {rodape}
+        {conta}
       </aside>
 
-      {/* Mobile: gaveta (só quando aberta) */}
+      {/* Mobile: gaveta */}
       {aberto && (
         <div className="fixed inset-0 z-50 lg:hidden" role="dialog" aria-modal="true" aria-label="Menu">
-          <div className="fundo-escuro anim-fundo absolute inset-0 bg-slate-950/70" onClick={onFechar} aria-hidden />
-          <aside className="sidebar-dark anim-gaveta pt-seguro pb-seguro absolute inset-y-0 left-0 flex w-72 max-w-[85%] flex-col border-r border-white/10 bg-[#0e151d]">
-            <div className="flex h-14 shrink-0 items-center justify-between border-b border-white/[0.08] px-5">
-              <BrandMark sub="OS" />
-              <button
-                onClick={onFechar}
-                className="flex h-10 w-10 items-center justify-center rounded-lg text-slate-400 hover:bg-white/10 hover:text-white"
-                aria-label="Fechar menu"
-              >
-                <GlassIcon name="x" />
+          <div className="fundo-escuro anim-fundo absolute inset-0 bg-slate-950/60" onClick={onFechar} aria-hidden />
+          <aside className="crm-sidebar crm-gaveta anim-gaveta pt-seguro pb-seguro">
+            <div className="crm-brand-row">
+              <BrandMark sub="" />
+              <button type="button" className="crm-icon-btn" onClick={onFechar} aria-label="Fechar menu">
+                <GlassIcon name="x" className="h-[18px] w-[18px]" tone="slate" />
               </button>
             </div>
+            {workspace}
             {nav}
-            {rodape}
+            {conta}
           </aside>
         </div>
       )}

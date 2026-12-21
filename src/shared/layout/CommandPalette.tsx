@@ -72,7 +72,6 @@ export function CommandPalette() {
     // Ações rápidas
     lista.push(
       { id: 'act:novo-cliente', grupo: 'Ações', label: 'Novo cliente', icon: '➕', onSelect: () => nav('/clientes?novo=1') },
-      { id: 'act:novo-lead',    grupo: 'Ações', label: 'Novo lead',    icon: '➕', onSelect: () => nav('/crm?novo=1') },
       { id: 'act:nova-demanda', grupo: 'Ações', label: 'Nova demanda', icon: '➕', onSelect: () => nav('/demandas?novo=1') },
       { id: 'act:novo-contrato',grupo: 'Ações', label: 'Novo contrato',icon: '➕', onSelect: () => nav('/contratos?novo=1') },
     );
@@ -86,19 +85,6 @@ export function CommandPalette() {
         hint: c.tipo_negocio ?? undefined,
         icon: '🏢',
         onSelect: () => nav(`/clientes/${c.id}`),
-      });
-    }
-
-    // Leads (nomeados, não grupos)
-    for (const l of leads ?? []) {
-      if (l.is_grupo) continue;
-      lista.push({
-        id: `lead:${l.id}`,
-        grupo: 'Leads',
-        label: l.nome || l.telefone || 'sem nome',
-        hint: l.telefone ?? undefined,
-        icon: '💬',
-        onSelect: () => nav(`/crm?lead=${l.id}`),
       });
     }
 

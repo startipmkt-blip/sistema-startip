@@ -1,8 +1,9 @@
 import { useEffect, useState } from 'react';
-import { glassify } from '@/shared/ui/GlassIcon';
+import { GlassIcon } from '@/shared/ui/GlassIcon';
 
 type Tema = 'dark' | 'light';
 const CHAVE = 'startip-os:tema-v2';
+const EVENTO = 'startip-os:tema-mudou';
 
 function inicial(): Tema {
   try {
@@ -18,7 +19,8 @@ function aplicar(t: Tema) {
   else html.classList.remove('light');
 }
 
-export function TemaToggle() {
+// variant "menu": linha do menu lateral (estilo CRM Fluxo). Padrão: botão de ícone.
+export function TemaToggle({ variant = 'icone' }: { variant?: 'icone' | 'menu' }) {
   const [tema, setTema] = useState<Tema>(inicial);
 
   useEffect(() => {
@@ -26,14 +28,31 @@ export function TemaToggle() {
     try { localStorage.setItem(CHAVE, tema); } catch { /* privado */ }
   }, [tema]);
 
+  // Várias instâncias (menu fixo + topo) ficam em sincronia.
+  useEffect(() => {
+    const on = () => setTema(inicial());
+    window.addEventListener(EVENTO, on);
+    return () => window.removeEventListener(EVENTO, on);
+  }, []);
+
+  const alternar = () => {
+    const novo: Tema = tema === 'dark' ? 'light' : 'dark';
+    try { localStorage.setItem(CHAVE, novo); } catch { /* privado */ }
+    setTema(novo);
+    window.dispatchEvent(new Event(EVENTO));
+  };
+
+  if (variant === 'menu') {
+    return (
+      <button onClick={alternar} className="crm-nav-item" type="button">
+        <GlassIcon name={tema === 'dark' ? 'sun' : 'moon'} className="h-[18px] w-[18px]" tone="slate" />
+        <span className="truncate">{tema === 'dark' ? 'Modo claro' : 'Modo escuro'}</span>
+      </button>
+    );
+  }
   return (
-    <button
-      onClick={() => setTema((t) => (t === 'dark' ? 'light' : 'dark'))}
-      className="flex h-10 w-10 items-center justify-center rounded-lg text-slate-300 hover:bg-white/10"
-      title={tema === 'dark' ? 'Mudar para claro' : 'Mudar para escuro'}
-      aria-label="Alternar tema"
-    >
-      <span className="text-lg">{glassify(tema === 'dark' ? '☀️' : '🌙')}</span>
+    <button onClick={alternar} className="crm-icon-btn" title={tema === 'dark' ? 'Mudar para claro' : 'Mudar para escuro'} aria-label="Alternar tema" type="button">
+      <GlassIcon name={tema === 'dark' ? 'sun' : 'moon'} className="h-[18px] w-[18px]" tone="slate" />
     </button>
   );
 }

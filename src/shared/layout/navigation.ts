@@ -17,7 +17,7 @@ export interface NavGrupo {
   itens: NavItem[];
 }
 
-// Arquivados (fora do menu; rotas e código mantidos): Indicação (/indicacao),
+// Arquivados (fora do menu; rotas e código mantidos): CRM (/crm), Indicação (/indicacao),
 // Área do Cliente (/area-cliente) e Tráfego Pago (/trafego).
 export const navGrupos: NavGrupo[] = [
   {
@@ -27,7 +27,6 @@ export const navGrupos: NavGrupo[] = [
   {
     titulo: 'Comercial',
     itens: [
-      { label: 'CRM', to: '/crm', icon: 'crm', comingSoon: false },
       { label: 'Contratos', to: '/contratos', icon: 'contratos', comingSoon: false },
     ],
   },
@@ -77,7 +76,7 @@ export function moduloKey(item: NavItem): string {
 
 // Atalhos da barra inferior do celular, em ordem de prioridade. Mostramos os 4
 // primeiros que o usuário pode acessar; o 5º botão é sempre "Menu".
-export const atalhosMobile: string[] = ['/inicio', '/crm', '/demandas', '/clientes', '/gestao-conteudo', '/designer', '/ideias'];
+export const atalhosMobile: string[] = ['/inicio', '/demandas', '/clientes', '/gestao-conteudo', '/designer', '/ideias'];
 
 // Rótulos curtos para caber na barra inferior.
 export const rotuloCurto: Record<string, string> = {

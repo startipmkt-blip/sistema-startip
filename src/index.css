@@ -1,4 +1,4 @@
-@import url('https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700;800&family=Poppins:wght@500;600;700;800&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Montserrat:wght@400;500;600;700;800&family=Poppins:wght@500;600;700;800&display=swap');
 
 @tailwind base;
 @tailwind components;
@@ -22,7 +22,7 @@ html.light {
 /* Fundo escuro sólido (visual clean): sem degradês nem brilhos. */
 body {
   @apply font-sans text-slate-200 antialiased;
-  background-color: #0b1118;
+  background-color: #0b1220;
   font-size: 14px;
   line-height: 1.5;
 }
@@ -32,7 +32,7 @@ body {
    fiel ao dark, mas dá uma leitura confortável em ambientes iluminados. */
 html.light body {
   color: #1e293b;
-  background-color: #f4f6fa;
+  background-color: #f6f7f9;
 }
 /* Blocos "vidro" viram fundo branco suave com borda cinza. */
 html.light .glass,
@@ -70,7 +70,7 @@ html.light [class~="bg-brand-600"],
 html.light [class~="bg-brand-700"] { color: white !important; }
 
 /* Fundo do body claro em vez de escuro (regra específica que não é catch-all). */
-html.light body { background-color: #f4f6fa !important; }
+html.light body { background-color: #f6f7f9 !important; }
 /* Preservar semânticas coloridas (bg-red-*, bg-emerald-*, bg-amber-* etc). Só neutralizar slate/white. */
 
 /* Inputs, selects, textareas: fundo claro + texto escuro + borda visível. */
@@ -105,7 +105,7 @@ html.light header[class*="border-b"][class*="backdrop-blur"] {
 
 /* NavLink ativo (usa bg-gradient-brand) — cobre com azul sólido. */
 html.light a[class*="bg-gradient-brand"] {
-  background: linear-gradient(#1273ad, #1273ad) !important;
+  background: linear-gradient(#2563eb, #2563eb) !important;
   color: white !important;
 }
 
@@ -167,7 +167,7 @@ html.light [class~="text-brand-400/50"],
 html.light [class~="text-brand-400/60"],
 html.light [class~="text-brand-400/70"],
 html.light [class~="text-brand-400/80"],
-html.light [class~="text-brand-400/90"] { color: #1580bf !important; }
+html.light [class~="text-brand-400/90"] { color: #1d4ed8 !important; }
 html.light [class~="text-amber-50"],
 html.light [class~="text-amber-50/50"],
 html.light [class~="text-amber-50/60"],
@@ -460,9 +460,9 @@ html.light.light.light [class~="bg-blue-700"] { color: #fff !important; }
 
 /* Azul da marca em superfícies sólidas: versão mais escura para o texto branco passar de 4,5:1. */
 html.light [class~="bg-gradient-brand"] {
-  background-image: linear-gradient(#1273ad, #1273ad) !important;
+  background-image: linear-gradient(#2563eb, #2563eb) !important;
 }
-html.light [class~="bg-brand-500"] { background-color: #1273ad !important; }
+html.light [class~="bg-brand-500"] { background-color: #2563eb !important; }
 
 /* Superfícies sólidas novas (card, modal, menu, topbar) no tema claro. */
 html.light [class*="bg-[#121a24]"],
@@ -476,7 +476,7 @@ html.light a[class*="bg-brand-500/15"] { background-color: rgba(18, 115, 173, 0.
 html.light .glass,
 html.light .glass-strong { border-color: #e3e8ef; box-shadow: 0 1px 2px rgba(15, 23, 42, 0.05); }
 html.light [class*="shadow-glass"] { box-shadow: 0 1px 2px rgba(15, 23, 42, 0.05) !important; }
-html.light a[class*="hover:border-brand-400"]:hover { border-color: #1e9be0 !important; }
+html.light a[class*="hover:border-brand-400"]:hover { border-color: #2563eb !important; }
 
 /* Menu lateral: escuro também no tema claro (contraste com o conteúdo). */
 html.light aside.sidebar-dark.sidebar-dark { background-color: #0e151d !important; border-color: rgba(255, 255, 255, 0.08) !important; }
@@ -549,13 +549,13 @@ h1, h2, h3, h4 {
    Fica no fim do arquivo para vencer as regras do tema claro acima.
    ===================================================================== */
 html.light body,
-html.light body.light { background-color: #f7f9fb !important; color: #0e1a24; }
+html.light body.light { background-color: #f6f7f9 !important; color: #111827; }
 
 /* Cards */
 html.light .glass,
 html.light .glass-strong {
   background-color: #ffffff !important;
-  border: 1px solid #e3e8ee !important;
+  border: 1px solid #e5e7eb !important;
   box-shadow: none !important;
   border-radius: 12px;
 }
@@ -565,22 +565,22 @@ html.light [class*="border-white/[0.08]"],
 html.light [class*="border-white/[0.06]"],
 html.light [class*="border-white/5"],
 html.light [class*="border-white/10"],
-html.light [class*="border-white/15"] { border-color: #e3e8ee !important; }
-html.light [class*="divide-white"] > * + * { border-color: #e9edf2 !important; }
+html.light [class*="border-white/15"] { border-color: #e5e7eb !important; }
+html.light [class*="divide-white"] > * + * { border-color: #e5e7eb !important; }
 
 /* Texto */
 html.light [class*="text-slate-100"],
 html.light [class*="text-slate-200"],
-html.light [class~="text-white"] { color: #0e1a24 !important; }
-html.light [class~="text-slate-300"] { color: #2b3a47 !important; }
+html.light [class~="text-white"] { color: #111827 !important; }
+html.light [class~="text-slate-300"] { color: #374151 !important; }
 html.light [class~="text-slate-400"],
-html.light [class~="text-slate-500"] { color: #5a6875 !important; }
+html.light [class~="text-slate-500"] { color: #4b5563 !important; }
 
 /* Menu lateral quase preto, item ativo em azul sólido */
 html.light aside.sidebar-dark.sidebar-dark,
 aside.sidebar-dark { background-color: #0b131a !important; border-color: #16222c !important; }
 html.light .sidebar-dark .nav-dark a.nav-ativo,
-.sidebar-dark .nav-dark a.nav-ativo { background-color: #1e9be0 !important; }
+.sidebar-dark .nav-dark a.nav-ativo { background-color: #2563eb !important; }
 html.light .sidebar-dark .nav-dark a.nav-ativo,
 html.light .sidebar-dark .nav-dark a.nav-ativo * { color: #fff !important; font-weight: 600; }
 html.light .sidebar-dark .nav-dark a:not(.nav-ativo) { color: #b9c5cf !important; }
@@ -591,29 +591,29 @@ html.light .sidebar-dark .side-user * { color: #fff !important; }
 html.light .sidebar-dark .side-user .side-user-sub { color: #6f7f8c !important; }
 
 /* Topbar branca e leve */
-html.light header.topbar-clean { background-color: #ffffff !important; border-color: #e3e8ee !important; }
+html.light header.topbar-clean { background-color: #ffffff !important; border-color: #e5e7eb !important; }
 
 /* Botões */
 html.light button[class*="bg-white/[0.04]"][class*="border"] ,
 html.light a[class*="bg-white/[0.04]"][class*="border"] {
-  background-color: #ffffff !important; border-color: #dde3ea !important; color: #0e1a24 !important; font-weight: 600;
+  background-color: #ffffff !important; border-color: #d1d5db !important; color: #111827 !important; font-weight: 600;
 }
 html.light button[class*="bg-white/[0.04]"][class*="border"]:hover { border-color: #9aa8b4 !important; }
-html.light [class~="bg-gradient-brand"] { background-image: linear-gradient(#1e9be0, #1e9be0) !important; font-weight: 600; }
-html.light [class~="bg-gradient-brand"]:hover { background-image: linear-gradient(#1580bf, #1580bf) !important; filter: none; }
-html.light [class~="bg-brand-500"] { background-color: #1e9be0 !important; }
+html.light [class~="bg-gradient-brand"] { background-image: linear-gradient(#2563eb, #2563eb) !important; font-weight: 600; }
+html.light [class~="bg-gradient-brand"]:hover { background-image: linear-gradient(#1d4ed8, #1d4ed8) !important; filter: none; }
+html.light [class~="bg-brand-500"] { background-color: #2563eb !important; }
 
 /* Campos */
-html.light input, html.light select, html.light textarea { border-color: #dde3ea !important; }
-html.light input:focus, html.light select:focus, html.light textarea:focus { border-color: #1e9be0 !important; box-shadow: 0 0 0 3px rgba(30,155,224,.15) !important; }
+html.light input, html.light select, html.light textarea { border-color: #d1d5db !important; }
+html.light input:focus, html.light select:focus, html.light textarea:focus { border-color: #2563eb !important; box-shadow: 0 0 0 3px rgba(37,99,235,.18) !important; }
 
 /* Tabelas: cabeçalho discreto em caixa alta */
 html.light table thead tr { background-color: transparent !important; }
-html.light table thead th { font-size: 11px; letter-spacing: .06em; text-transform: uppercase; color: #8a97a3 !important; font-weight: 600; }
-html.light table tbody tr:hover { background-color: #f7f9fb !important; }
+html.light table thead th { font-size: 11px; letter-spacing: .06em; text-transform: uppercase; color: #6b7280 !important; font-weight: 600; }
+html.light table tbody tr:hover { background-color: #f6f7f9 !important; }
 
 /* Fundos translúcidos claros viram cinza-azulado bem leve */
-html.light :not(.nav-dark *):is([class~="bg-white/5"],[class~="bg-white/[0.02]"],[class~="bg-white/[0.03]"],[class~="bg-white/[0.04]"],[class~="bg-white/[0.055]"],[class~="bg-white/[0.06]"],[class~="bg-white/[0.09]"],[class~="bg-white/10"]) { background-color: #f3f6f9 !important; }
+html.light :not(.nav-dark *):is([class~="bg-white/5"],[class~="bg-white/[0.02]"],[class~="bg-white/[0.03]"],[class~="bg-white/[0.04]"],[class~="bg-white/[0.055]"],[class~="bg-white/[0.06]"],[class~="bg-white/[0.09]"],[class~="bg-white/10"]) { background-color: #f3f4f6 !important; }
 html.light .nav-dark a:not(.nav-ativo) { background-color: transparent !important; }
 
 /* Modais */
@@ -625,15 +625,15 @@ html.light [role="dialog"] .glass-strong { box-shadow: 0 24px 48px rgba(14, 26, 
 
 /* Kanban: coluna branca com faixa colorida no topo, cards brancos */
 html.light .kanban-col { background-color: #ffffff !important; border-top-color: var(--cor) !important; }
-html.light .kanban-card { background-color: #ffffff !important; border-color: #e3e8ee !important; }
-html.light .kanban-card:hover { border-color: #1e9be0 !important; }
+html.light .kanban-card { background-color: #ffffff !important; border-color: #e5e7eb !important; }
+html.light .kanban-card:hover { border-color: #2563eb !important; }
 
 /* Abas segmentadas */
-html.light .tabs-clean { background-color: #ffffff !important; border-color: #e3e8ee !important; }
-html.light .tabs-clean .tab-ativa { background-color: #eef5fb !important; color: #0b5d8c !important; box-shadow: inset 0 0 0 1px #cfe6f6; }
+html.light .tabs-clean { background-color: #ffffff !important; border-color: #e5e7eb !important; }
+html.light .tabs-clean .tab-ativa { background-color: #eff6ff !important; color: #1d4ed8 !important; box-shadow: inset 0 0 0 1px #bfdbfe; }
 
 /* Chips de ícone em tom suave no claro */
-html.light .chip-icone[class*="bg-brand-500/10"] { background-color: #e6f4fc !important; }
+html.light .chip-icone[class*="bg-brand-500/10"] { background-color: #eff6ff !important; }
 html.light .chip-icone[class*="bg-emerald-500/10"] { background-color: #e8f7ee !important; }
 html.light .chip-icone[class*="bg-red-500/10"] { background-color: #fdecec !important; }
 html.light .chip-icone[class*="bg-amber-500/10"] { background-color: #fdf3e3 !important; }
@@ -648,37 +648,37 @@ svg path[fill^="url(#sgf-"] { fill: none !important; }
 .nav-dark svg { opacity: .9; }
 
 /* Barra do topo some no fundo: sem cor própria e sem borda. */
-html.light header.topbar-clean { background-color: #f7f9fb !important; border-color: transparent !important; }
-html.light header.topbar-clean .busca-topo { background-color: #ffffff !important; border-color: #e3e8ee !important; color: #8a97a3 !important; }
-html.light header.topbar-clean button[aria-label] { color: #5a6875 !important; }
-html.light header.topbar-clean button[aria-label]:hover { background-color: #eef2f6 !important; color: #0e1a24 !important; }
+html.light header.topbar-clean { background-color: #f6f7f9 !important; border-color: transparent !important; }
+html.light header.topbar-clean .busca-topo { background-color: #ffffff !important; border-color: #e5e7eb !important; color: #6b7280 !important; }
+html.light header.topbar-clean button[aria-label] { color: #4b5563 !important; }
+html.light header.topbar-clean button[aria-label]:hover { background-color: #f3f4f6 !important; color: #111827 !important; }
 html.light .demo-faixa { background: transparent !important; }
 
 /* Títulos um pouco mais compactos, como no App Level. */
 html.light h1 { letter-spacing: -0.025em; }
 /* Ícone dentro do quadradinho: traço sólido na cor do tom. */
 .chip-icone svg path { stroke-width: 1.9; }
-.chip-icone[class*="bg-brand-500/10"] svg path { stroke: #1580bf !important; }
+.chip-icone[class*="bg-brand-500/10"] svg path { stroke: #1d4ed8 !important; }
 .chip-icone[class*="bg-emerald-500/10"] svg path { stroke: #16a34a !important; }
 .chip-icone[class*="bg-red-500/10"] svg path { stroke: #dc2626 !important; }
 .chip-icone[class*="bg-amber-500/10"] svg path { stroke: #d97706 !important; }
 /* Itens que só deveriam ter fundo no hover: as regras antigas do tema claro casavam
    "hover:bg-white/..." por substring e pintavam o item parado de cinza. */
 html.light [class*="hover:bg-white/"]:not(:is([class~="bg-white/5"],[class~="bg-white/[0.02]"],[class~="bg-white/[0.03]"],[class~="bg-white/[0.04]"],[class~="bg-white/[0.055]"],[class~="bg-white/[0.06]"],[class~="bg-white/[0.09]"],[class~="bg-white/10"],[class*="bg-brand"],[class*="bg-emerald"],[class*="bg-amber"],[class*="bg-red"],[class*="bg-slate"],.glass,.glass-strong)) { background-color: transparent !important; }
-html.light [class*="hover:bg-white/"]:not(.nav-dark *):hover { background-color: #f1f5f8 !important; }
+html.light [class*="hover:bg-white/"]:not(.nav-dark *):hover { background-color: #f3f4f6 !important; }
 
 /* ---------- Kit de formulários (FormKit) no tema claro ---------- */
-html.light .janela-form { background-color: #f8fafb !important; border-color: #e3e8ee !important; }
+html.light .janela-form { background-color: #f6f7f9 !important; border-color: #e5e7eb !important; }
 html.light .janela-form .secao-form,
-html.light .janela-form .cena-form { background-color: #ffffff !important; border-color: #e3e8ee !important; }
-html.light .janela-form .campo-form { background-color: #ffffff !important; border-color: #dde3ea !important; color: #0e1a24 !important; }
+html.light .janela-form .cena-form { background-color: #ffffff !important; border-color: #e5e7eb !important; }
+html.light .janela-form .campo-form { background-color: #ffffff !important; border-color: #d1d5db !important; color: #111827 !important; }
 html.light .opcao-cartao:not(.opcao-ativa),
 html.light .chip-form:not(.chip-ativo),
-html.light .pessoa-form:not([aria-pressed="true"]) { background-color: #ffffff !important; border-color: #dde3ea !important; }
-html.light .opcao-ativa { background-color: #eef7fd !important; border-color: #1e9be0 !important; box-shadow: 0 0 0 1px #1e9be0 inset; }
-html.light .chip-ativo { background-color: #eef7fd !important; border-color: #1e9be0 !important; color: #0b5d8c !important; }
+html.light .pessoa-form:not([aria-pressed="true"]) { background-color: #ffffff !important; border-color: #d1d5db !important; }
+html.light .opcao-ativa { background-color: #eff6ff !important; border-color: #2563eb !important; box-shadow: 0 0 0 1px #2563eb inset; }
+html.light .chip-ativo { background-color: #eff6ff !important; border-color: #2563eb !important; color: #1d4ed8 !important; }
 html.light .botao-tracejado { background-color: transparent !important; border-color: #cfd8e1 !important; }
-html.light .botao-adicionar { background-color: #e6f4fc !important; color: #0b5d8c !important; }
+html.light .botao-adicionar { background-color: #eff6ff !important; color: #1d4ed8 !important; }
 html.light .prioridade-form[aria-pressed="true"] { color: #fff !important; }
 html.light .prioridade-form[aria-pressed="false"] { background-color: #fff !important; }
 html.light .janela-fundo.janela-fundo { background-color: rgba(14, 26, 36, 0.45) !important; }
@@ -686,8 +686,8 @@ html.light .janela-fundo.janela-fundo { background-color: rgba(14, 26, 36, 0.45)
 /* Opções das listas (select) no tema claro: as telas usam [&>option]:bg-slate-900 para o
    tema escuro, o que deixava a lista aberta escura com o texto ilegível no claro. */
 html.light select option,
-html.light select optgroup { background-color: #ffffff !important; color: #0e1a24 !important; }
-html.light select option:checked { background-color: #e6f4fc !important; color: #0b5d8c !important; }
+html.light select optgroup { background-color: #ffffff !important; color: #111827 !important; }
+html.light select option:checked { background-color: #eff6ff !important; color: #1d4ed8 !important; }
 
 /* ---------- Texto rico (editor e exibição) ---------- */
 .texto-rico h1 { font-size: 1.25em; font-weight: 700; margin: .35em 0 .2em; }
@@ -695,16 +695,16 @@ html.light select option:checked { background-color: #e6f4fc !important; color: 
 .texto-rico h3 { font-size: 1em; font-weight: 700; margin: .25em 0 .1em; }
 .texto-rico ul { list-style: disc; padding-left: 1.4em; margin: .25em 0; }
 .texto-rico ol { list-style: decimal; padding-left: 1.5em; margin: .25em 0; }
-.texto-rico blockquote { border-left: 3px solid #1e9be0; padding: .1em 0 .1em .75em; margin: .35em 0; opacity: .9; font-style: italic; }
-.texto-rico a { color: #1e9be0; text-decoration: underline; word-break: break-word; }
+.texto-rico blockquote { border-left: 3px solid #2563eb; padding: .1em 0 .1em .75em; margin: .35em 0; opacity: .9; font-style: italic; }
+.texto-rico a { color: #2563eb; text-decoration: underline; word-break: break-word; }
 .texto-rico b, .texto-rico strong { font-weight: 700; }
 .editor-area:empty::before { content: attr(data-placeholder); color: #64748b; pointer-events: none; }
-html.light .editor-rico { background-color: #ffffff !important; border-color: #dde3ea !important; }
-html.light .editor-rico .barra-editor { background-color: #f7f9fb; border-color: #e3e8ee !important; }
-html.light .editor-rico .editor-area { color: #0e1a24 !important; }
+html.light .editor-rico { background-color: #ffffff !important; border-color: #d1d5db !important; }
+html.light .editor-rico .barra-editor { background-color: #f6f7f9; border-color: #e5e7eb !important; }
+html.light .editor-rico .editor-area { color: #111827 !important; }
 html.light .editor-rico .barra-editor button[aria-pressed="false"],
 html.light .editor-rico .barra-editor button:not([aria-pressed]),
-html.light .editor-rico .barra-editor select { color: #2b3a47 !important; }
+html.light .editor-rico .barra-editor select { color: #374151 !important; }
 
 /* =====================================================================
    RESPONSIVO (celular / tablet)
@@ -771,13 +771,13 @@ button, a, [role="button"], [role="tab"], label, summary, select { touch-action:
 
 /* Barra inferior do celular */
 .nav-inferior { background-color: #0e151d; border-color: rgba(255,255,255,.08); }
-html.light .nav-inferior { background-color: #ffffff !important; border-color: #e3e8ee !important; }
+html.light .nav-inferior { background-color: #ffffff !important; border-color: #e5e7eb !important; }
 html.light .nav-inferior .item-nav { color: #6b7a87 !important; }
-html.light .nav-inferior .item-nav[aria-current="page"] { color: #0b5d8c !important; }
-html.light .nav-inferior .item-nav[aria-current="page"] .pilula-nav { background-color: #e6f4fc !important; }
+html.light .nav-inferior .item-nav[aria-current="page"] { color: #1d4ed8 !important; }
+html.light .nav-inferior .item-nav[aria-current="page"] .pilula-nav { background-color: #eff6ff !important; }
 
 /* Tabela virando cartões no celular */
-html.light .cartao-linha { background-color: #ffffff !important; border-color: #e3e8ee !important; }
+html.light .cartao-linha { background-color: #ffffff !important; border-color: #e5e7eb !important; }
 
 /* Abas sublinhadas das telas: uma linha só, rolando de lado quando não cabem. */
 .abas-linha {
@@ -829,7 +829,7 @@ html.light .cartao-linha { background-color: #ffffff !important; border-color: #
   }
   table.tabela-empilhada td:last-child > div { justify-content: flex-start; flex-wrap: wrap; }
   table.tabela-empilhada td:last-child { margin-top: .25rem; padding-top: .5rem !important; border-top: 1px solid rgba(255,255,255,.06); }
-  html.light table.tabela-empilhada tr { background: #fff; border-color: #e3e8ee; }
+  html.light table.tabela-empilhada tr { background: #fff; border-color: #e5e7eb; }
   html.light table.tabela-empilhada td:last-child { border-color: #eef1f5; }
 }
 
@@ -843,3 +843,154 @@ html.light .cartao-linha { background-color: #ffffff !important; border-color: #
 
 /* Véu atrás de gaveta e modais: a regra genérica do tema claro pintava bg-slate-950 de branco. */
 html.light .fundo-escuro.fundo-escuro { background-color: rgba(14, 26, 36, 0.45) !important; }
+
+/* =====================================================================
+   VISUAL CRM FLUXO (prévia): mesma interface do CRM da Startip.
+   Inter, azul #2563EB, canvas cinza #F6F7F9, menu em cartão flutuante branco
+   com seções recolhíveis, superfícies lisas (borda 1px, sem vidro/sombra),
+   colunas cinza #EEF0F3 e cartões brancos, botões de 40px com raio 10.
+   Fica no fim do arquivo para vencer as regras anteriores.
+   ===================================================================== */
+:root {
+  --crm-bg: #0b1220; --crm-surface: #111b2e; --crm-ink: #e5e7eb; --crm-muted: #a3aec2; --crm-line: #26334d;
+  --crm-blue: #2563eb; --crm-blue-ink: #93c5fd; --crm-blue-bg: #16264a; --crm-hover: #1a2640; --crm-col: #0f1828;
+}
+html.light {
+  --crm-bg: #f6f7f9; --crm-surface: #ffffff; --crm-ink: #111827; --crm-muted: #4b5563; --crm-line: #e5e7eb;
+  --crm-blue: #2563eb; --crm-blue-ink: #1d4ed8; --crm-blue-bg: #eff6ff; --crm-hover: #f3f4f6; --crm-col: #eef0f3;
+}
+html, body { font-family: Inter, 'Segoe UI', system-ui, sans-serif; }
+body { background-color: var(--crm-bg); font-size: 14px; }
+html.light body { background-color: #f6f7f9 !important; color: #111827; }
+
+.crm-workspace { gap: 12px; padding: 12px; background: var(--crm-bg); }
+.crm-workspace > div.flex-col { gap: 0; }
+@media (max-width: 1023px) { .crm-workspace { padding: 0; gap: 0; } }
+
+/* Menu lateral */
+.crm-sidebar {
+  width: 232px; min-width: 232px; flex-direction: column; gap: 10px; padding: 12px;
+  background: var(--crm-surface); border: 1px solid var(--crm-line); border-radius: 14px; overflow: hidden;
+  transition: width .22s ease, min-width .22s ease, opacity .2s ease, padding .2s;
+}
+.crm-sidebar.crm-recolhido { width: 0; min-width: 0; padding: 0; opacity: 0; border-width: 0; margin-right: -12px; }
+.crm-gaveta { position: absolute; inset: 8px auto 8px 8px; width: min(84vw, 300px); display: flex; }
+.crm-brand-row { display: flex; align-items: center; justify-content: space-between; gap: 6px; }
+.crm-brand-row img { height: 40px; max-width: 150px; }
+.crm-icon-btn {
+  display: inline-flex; align-items: center; justify-content: center; width: 36px; height: 36px; flex-shrink: 0; cursor: pointer;
+  border-radius: 10px; border: 1px solid var(--crm-line); background: var(--crm-surface); color: var(--crm-muted);
+}
+.crm-icon-btn:hover { background: var(--crm-hover); color: var(--crm-ink); }
+.crm-ws { display: flex; gap: 9px; align-items: center; background: var(--crm-surface); border: 1px solid var(--crm-line); border-radius: 13px; padding: 9px; }
+.crm-ws-icon { width: 30px; height: 30px; border-radius: 9px; background: #dbeafe; color: #1e40af; display: grid; place-items: center; font-weight: 700; font-size: 12px; flex-shrink: 0; }
+html:not(.light) .crm-ws-icon { background: var(--crm-blue-bg); color: var(--crm-blue-ink); }
+.crm-ws-name { font-size: 12px; font-weight: 600; color: var(--crm-ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.crm-ws-sub { font-size: 11px; letter-spacing: 1px; color: var(--crm-muted); text-transform: uppercase; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.crm-nav { display: flex; flex-direction: column; gap: 12px; flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; }
+.crm-nav.crm-account { flex: none; gap: 2px; overflow: visible; border-top: 1px solid var(--crm-line); padding-top: 8px; }
+.crm-nav-group { display: flex; flex-direction: column; gap: 2px; }
+.crm-nav-head {
+  display: flex; justify-content: space-between; align-items: center; padding: 4px 10px; background: none; border: 0; cursor: pointer;
+  font-size: 11px; font-weight: 600; letter-spacing: .04em; text-transform: uppercase; color: var(--crm-muted);
+}
+.crm-nav-item {
+  display: flex; align-items: center; gap: 10px; padding: 7px 10px; border-radius: 10px; border: 1px solid transparent; background: none;
+  text-align: left; color: var(--crm-muted); text-decoration: none; cursor: pointer; white-space: nowrap; font-size: 14px; font-weight: 500; width: 100%;
+}
+.crm-nav-item:hover { background: var(--crm-hover); color: var(--crm-ink); }
+.crm-nav-item.crm-ativo, .crm-nav-item.crm-ativo:hover { background: var(--crm-blue-bg); color: var(--crm-blue-ink); font-weight: 600; }
+html.light .crm-nav-item:not(.crm-ativo), html.light .crm-nav-item:not(.crm-ativo) span { color: #4b5563 !important; }
+html.light .crm-nav-item.crm-ativo, html.light .crm-nav-item.crm-ativo span { color: #1d4ed8 !important; }
+.crm-nav-item svg { flex-shrink: 0; }
+.crm-nav svg path { stroke: currentColor !important; }
+.crm-nav-count { margin-left: auto; font-size: 11px; font-weight: 600; border-radius: 999px; padding: 0 7px; background: #e5e7eb; color: #111827; }
+.crm-nav-count-red { background: #fee2e2 !important; color: #b91c1c !important; }
+.crm-sidebar .crm-nav-head, .crm-sidebar .crm-ws-sub { color: var(--crm-muted) !important; }
+
+/* Topo sobre o fundo cinza, sem barra */
+.crm-topbar { background: transparent !important; border: 0 !important; }
+html.light header.topbar-clean { background-color: transparent !important; }
+.busca-topo { background: var(--crm-surface) !important; border: 1px solid #d1d5db !important; border-radius: 10px !important; color: #6b7280 !important; }
+html:not(.light) .busca-topo { border-color: #3a4a68 !important; color: var(--crm-muted) !important; }
+.busca-topo kbd { border-color: var(--crm-line) !important; color: var(--crm-muted) !important; }
+.crm-topo-titulo { color: var(--crm-ink); }
+html.light .crm-icon-btn { color: #4b5563 !important; }
+
+/* Cabeçalho da página */
+html.light h1 { color: #111827 !important; font-weight: 650; letter-spacing: -.02em; }
+h1.text-\[22px\], h1[class*="text-[26px]"] { font-size: 28px; line-height: 1.2; }
+
+/* Botões e campos: 40px, raio 10 */
+button[class*="bg-gradient-brand"], a[class*="bg-gradient-brand"] { background-image: none !important; background-color: #2563eb !important; border-radius: 10px; font-weight: 600; color: #fff !important; }
+button[class*="bg-gradient-brand"]:hover, a[class*="bg-gradient-brand"]:hover { background-color: #1d4ed8 !important; filter: none !important; }
+html.light button[class*="bg-white/[0.04]"][class*="border"], html.light a[class*="bg-white/[0.04]"][class*="border"] {
+  background: #fff !important; border: 1px solid #d1d5db !important; border-radius: 10px; color: #111827 !important; font-weight: 500;
+}
+html.light button[class*="bg-white/[0.04]"][class*="border"]:hover { background: #f9fafb !important; border-color: #d1d5db !important; }
+html.light input, html.light select, html.light textarea { border-radius: 10px; border-color: #d1d5db !important; background: #fff !important; }
+html.light input:not([type=checkbox]):not([type=radio]):not([type=range]), html.light select { min-height: 40px; }
+
+/* Superfícies lisas */
+html.light .glass, html.light .glass-strong { border: 1px solid #e5e7eb !important; border-radius: 12px; box-shadow: 0 1px 2px rgba(17,24,39,.04) !important; backdrop-filter: none; }
+html:not(.light) .glass, html:not(.light) .glass-strong { background-color: var(--crm-surface); border: 1px solid var(--crm-line); backdrop-filter: none; }
+
+/* Kanban: coluna cinza, ponto de cor no título, cartões brancos */
+.kanban-col { border-top-width: 1px !important; border-top-color: var(--crm-line) !important; background-color: var(--crm-col) !important; border-radius: 12px; }
+html.light .kanban-col { background-color: #eef0f3 !important; border-color: #e5e7eb !important; border-top-color: #e5e7eb !important; }
+.kanban-col > div:first-child span:first-child { width: 8px; height: 8px; box-shadow: 0 0 0 4px color-mix(in srgb, currentColor 0%, transparent); }
+html.light .kanban-card { background: #fff !important; border: 1px solid #e5e7eb !important; border-radius: 12px; box-shadow: 0 1px 2px rgba(17,24,39,.04); }
+html.light .kanban-card:hover { border-color: #bfdbfe !important; }
+html:not(.light) .kanban-card { background: var(--crm-surface); border-color: var(--crm-line); }
+
+/* Abas e selos */
+html.light .tabs-clean { border-radius: 10px; }
+html.light .tabs-clean .tab-ativa { background-color: #eff6ff !important; color: #1d4ed8 !important; box-shadow: none; font-weight: 600; }
+
+/* Barra de navegação inferior (celular) */
+.nav-inferior { background-color: var(--crm-surface) !important; border-color: var(--crm-line) !important; }
+
+/* Faixa de demonstração (estilo do CRM) */
+.demo-faixa { padding-bottom: 4px; }
+.demo-faixa > span:first-child { background: #dbeafe !important; border: 0 !important; color: #1e40af !important; border-radius: 11px !important; }
+.demo-faixa > span:first-child > span { background: #2563eb !important; }
+
+/* CRM Fluxo: títulos de página são só texto, sem ícone colorido. */
+h1 > svg, h1 > span > svg { display: none !important; }
+
+/* =====================================================================
+   ESCALA DE TEXTO (CRM Fluxo) — só dentro do conteúdo (main):
+   título da página 28/650 · subtítulo 14 · seção 16/600 · card 14/600 · texto 14 · nota 12.
+   ===================================================================== */
+main h1 { font-size: 28px !important; line-height: 1.2; font-weight: 650 !important; letter-spacing: -.02em; margin: 0; }
+main h2 { font-size: 16px !important; line-height: 1.35; font-weight: 600 !important; letter-spacing: 0; }
+main h3, main h4 { font-size: 14px !important; line-height: 1.4; font-weight: 600 !important; letter-spacing: 0; }
+main h1 + p, main header > p { font-size: 14px; line-height: 1.5; }
+/* Tamanhos soltos viram os degraus da escala. */
+main [class*="text-[9px]"], main [class*="text-[10px]"], main [class*="text-[10.5px]"],
+main [class*="text-[11px]"], main [class*="text-[11.5px]"] { font-size: 12px !important; }
+main [class*="text-[13px]"], main [class*="text-[15px]"] { font-size: 14px !important; }
+main [class*="text-[17px]"], main [class~="text-lg"], main [class~="text-xl"] { font-size: 16px !important; line-height: 1.35; font-weight: 600; }
+main [class~="text-3xl"], main [class~="text-4xl"], main [class*="sm:text-3xl"], main [class*="sm:text-4xl"] { font-size: 24px !important; line-height: 1.25; font-weight: 650; }
+main [class~="text-2xl"] { font-size: 24px !important; line-height: 1.25; font-weight: 650 !important; }
+/* Pesos: no máximo 650; rótulos sem caixa alta. */
+main [class~="font-bold"], main [class~="font-extrabold"] { font-weight: 650 !important; }
+main .uppercase { text-transform: none !important; letter-spacing: normal !important; }
+main table thead th { font-size: 12px !important; letter-spacing: normal !important; text-transform: none !important; font-weight: 600; color: #4b5563 !important; }
+html:not(.light) main table thead th { color: var(--crm-muted) !important; }
+/* Notas e textos de apoio: cinza legível (nunca mais claro que o do CRM). */
+html.light main [class~="text-slate-500"], html.light main [class~="text-slate-400"] { color: #4b5563 !important; }
+/* Títulos vencem qualquer text-xl/text-lg solto na própria tag. */
+main h1[class][class] { font-size: 28px !important; font-weight: 650 !important; line-height: 1.2; }
+main h2[class][class] { font-size: 16px !important; font-weight: 600 !important; }
+main h3[class][class], main h4[class][class] { font-size: 14px !important; font-weight: 600 !important; }
+/* Mesmo recuo à esquerda em todas as telas (algumas somavam padding extra). */
+main > div[class*="sm:p-4"], main > div[class*="sm:p-6"] { padding: 0 !important; }
+
+/* Início: mantém o cabeçalho centralizado do design anterior (fonte e tamanhos originais). */
+main .inicio-hero { font-family: Montserrat, Inter, sans-serif; }
+main .inicio-hero h1[class][class] { font-family: Poppins, Montserrat, sans-serif; font-size: clamp(40px, 5vw, 48px) !important; font-weight: 700 !important; line-height: 1.15; letter-spacing: -.035em; }
+main .inicio-hero .inicio-data { font-size: 12px !important; }
+main .inicio-hero p { font-size: 15px !important; line-height: 1.6; }
+main .inicio-hero p.inicio-frase { color: #1d4ed8 !important; font-weight: 500; }
+html:not(.light) main .inicio-hero p.inicio-frase { color: #93c5fd !important; }
