@@ -2,6 +2,7 @@ import { Link } from 'react-router-dom';
 import { useAuth } from '@/shared/auth/AuthProvider';
 import { podeAcessarModulo } from '@/shared/auth/permissions';
 import { GlassIcon } from '@/shared/ui/GlassIcon';
+import { PainelDoDia } from '@/pages/inicio/PainelDoDia';
 
 interface ModuloCard {
   numero: string;
@@ -78,6 +79,8 @@ export function InicioPage() {
           Escolha uma área para começar.
         </p>
       </header>
+
+      <PainelDoDia />
 
       <GridSecao titulo="Operacional" itens={OPERACIONAL} profile={profile} />
       <GridSecao titulo="Gerencial" itens={GERENCIAL} profile={profile} />

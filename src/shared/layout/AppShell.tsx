@@ -6,6 +6,7 @@ import { Topbar } from '@/shared/layout/Topbar';
 import { BottomNav } from '@/shared/layout/BottomNav';
 import { DemoBanner } from '@/shared/layout/DemoBanner';
 import { CommandPalette } from '@/shared/layout/CommandPalette';
+import { AtalhosGuia } from '@/shared/layout/AtalhosGuia';
 import { PwaInstallHint } from '@/shared/layout/PwaInstallHint';
 import { useAuth } from '@/shared/auth/AuthProvider';
 import { AlertasAoVivo } from '@/modules/alertas/components/AlertasAoVivo';
@@ -40,6 +41,7 @@ export function AppShell() {
       </div>
       <BottomNav onAbrirMenu={abrirMenu} menuAberto={menuAberto} />
       <CommandPalette />
+      <AtalhosGuia />
       <PwaInstallHint />
       <AlertasAoVivo />
       <DesignerOciosoAviso />
