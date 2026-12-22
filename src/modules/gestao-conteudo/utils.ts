@@ -7,7 +7,7 @@ export type ClienteGestao = Cliente & { posts_por_mes?: number; publicar_instagr
 
 export const COR_ETAPA: Record<Etapa, string> = {
   em_edicao: 'bg-slate-500', editado: 'bg-sky-500', enviado: 'bg-amber-500',
-  reprovado: 'bg-red-500', aprovado: 'bg-emerald-500', programado: 'bg-indigo-500',
+  reprovado: 'bg-red-500', aprovado: 'bg-violet-500', programado: 'bg-indigo-500',
   publicado: 'bg-emerald-300',
 };
 

@@ -1,6 +1,6 @@
 import type { HTMLAttributes } from 'react';
 
-type Tone = 'slate' | 'green' | 'amber' | 'red' | 'blue';
+type Tone = 'slate' | 'green' | 'amber' | 'red' | 'blue' | 'violet';
 
 interface BadgeProps extends HTMLAttributes<HTMLSpanElement> {
   tone?: Tone;
@@ -13,6 +13,7 @@ const tones: Record<Tone, string> = {
   amber: 'bg-amber-500/10 text-amber-300 ring-amber-500/20',
   red: 'bg-red-500/10 text-red-300 ring-red-500/20',
   blue: 'bg-blue-500/10 text-blue-300 ring-blue-500/20',
+  violet: 'bg-violet-500/10 text-violet-300 ring-violet-500/20',
 };
 
 export function Badge({ tone = 'slate', className = '', ...props }: BadgeProps) {

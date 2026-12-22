@@ -7,7 +7,7 @@ export interface EtapaInfo {
   id: Etapa;
   label: string;
   emoji: string;
-  tone: 'slate' | 'blue' | 'amber' | 'green' | 'red';
+  tone: 'slate' | 'blue' | 'amber' | 'green' | 'red' | 'violet';
 }
 
 /** Ordem do fluxo de trabalho de um post. */
@@ -16,7 +16,7 @@ export const ETAPAS: EtapaInfo[] = [
   { id: 'editado',    label: 'Editado',             emoji: '🎬', tone: 'blue'  },
   { id: 'enviado',    label: 'Enviado p/ aprovação', emoji: '📤', tone: 'amber' },
   { id: 'reprovado',  label: 'Reprovado',           emoji: '↩️', tone: 'red'   },
-  { id: 'aprovado',   label: 'Aprovado',            emoji: '✅', tone: 'green' },
+  { id: 'aprovado',   label: 'Aprovado',            emoji: '✅', tone: 'violet' },
   { id: 'programado', label: 'Programado',          emoji: '🗓️', tone: 'blue'  },
   { id: 'publicado',  label: 'Publicado',           emoji: '🚀', tone: 'green' },
 ];
