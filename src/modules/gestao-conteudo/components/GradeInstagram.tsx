@@ -1,5 +1,4 @@
 import { useState } from 'react';
-import { useQueries } from '@tanstack/react-query';
 import { driveInfo } from '@/modules/gestao-conteudo/types';
 import { useArquivosPasta, miniaturaDrive } from '@/modules/gestao-conteudo/components/CarrosselPasta';
 import { Avatar, Icone, type PerfilInstagram, type PostPrevia } from '@/modules/gestao-conteudo/components/PreviaInstagram';
@@ -36,29 +35,20 @@ function Quadro<T extends PostGrade>({ post, abrir }: { post: T; abrir: (p: T) =
 }
 
 /**
- * Simula a grade do perfil: os posts do mês escolhido por cima dos meses anteriores,
- * do mais novo para o mais antigo. Story não entra na grade; reprovado também não.
+ * Simula a grade do perfil com os posts do mês do link, do mais novo para o mais antigo.
+ * Story não entra na grade; reprovado também não.
  */
 export function GradeInstagram<T extends PostGrade>({
-  perfil, posts, mesesAnteriores, carregarMes, abrir,
+  perfil, posts, abrir,
 }: {
   perfil: PerfilInstagram;
   posts: T[];
-  mesesAnteriores: string[];
-  carregarMes: (mes: string) => Promise<T[]>;
   abrir: (p: T) => void;
 }) {
   const [soReels, setSoReels] = useState(false);
-  const antigos = useQueries({
-    queries: mesesAnteriores.map((m) => ({
-      queryKey: ['gestao-conteudo', 'grade', perfil.nome, m],
-      queryFn: () => carregarMes(m),
-      staleTime: 5 * 60_000,
-    })),
-  });
   const chave = (p: T) => `${p.mes_referencia} ${p.semana}`;
   const ordem = (p: T) => `${chave(p)} ${p.dia_postagem ?? ''}`;
-  const grade = [...posts, ...antigos.flatMap((q) => q.data ?? [])]
+  const grade = posts
     .filter((p) => p.status !== 'reprovado' && p.formato !== 'story' && driveInfo(p.link_drive).previewUrl)
     .filter((p) => !soReels || p.formato === 'reels' || p.formato === 'video')
     .sort((a, b) => ordem(b).localeCompare(ordem(a)));
@@ -96,8 +86,7 @@ export function GradeInstagram<T extends PostGrade>({
           </div>
         </section>
       ))}
-      {antigos.some((q) => q.isLoading) && <p className="py-3 text-center text-xs text-neutral-500">Carregando meses anteriores…</p>}
-      {grade.length === 0 && !antigos.some((q) => q.isLoading) && (
+      {grade.length === 0 && (
         <p className="py-10 text-center text-sm text-neutral-500">Nenhuma publicação para mostrar.</p>
       )}
     </div>

@@ -143,15 +143,6 @@ export function AprovacaoPublicaPage({ tipo }: { tipo?: 'criativos' } = {}) {
     return () => { window.clearInterval(t); document.removeEventListener('visibilitychange', recarregar); };
   }, [slug]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  async function postsDoMes(m: string): Promise<Ideia[]> {
-    const u = new URL(FN_URL);
-    u.searchParams.set('slug', slug);
-    u.searchParams.set('mes', m);
-    const r = await fetch(u.toString(), { cache: 'no-store' });
-    if (!r.ok) throw new Error('erro');
-    return ((await r.json()) as Dados).ideias;
-  }
-
   async function decidir(id: string, status: 'aprovado' | 'reprovado', just = '') {
     setSalvando(true);
     try {
@@ -191,33 +182,6 @@ export function AprovacaoPublicaPage({ tipo }: { tipo?: 'criativos' } = {}) {
     }
   }
 
-  async function aprovarTodos() {
-    const alvo = mes ?? dados?.mes;
-    if (!alvo) return;
-    const n = dados?.ideias.filter((i) => i.status === 'pendente').length ?? 0;
-    if (!confirm(`Aprovar todos os ${n} ${rotulo}s pendentes deste mês?
-
-Se algum precisar de ajuste, use "Não aprovado" nele antes.`)) return;
-    setSalvando(true);
-    try {
-      const r = await fetch(FN_URL, {
-        method: 'POST',
-        headers: { 'content-type': 'application/json' },
-        body: JSON.stringify({
-          slug, mes: alvo, acao: 'aprovar_todos', aprovador_id: aprovadorId || undefined,
-          ...(criativos ? { tipo: 'criativos' } : {}),
-        }),
-      });
-      const body = await r.json().catch(() => ({}));
-      if (!r.ok) throw new Error(body?.error ?? 'erro');
-      await carregar(alvo);
-    } catch (e) {
-      alert((e as Error).message);
-    } finally {
-      setSalvando(false);
-    }
-  }
-
   if (erro) return (
     <div className="flex min-h-screen items-center justify-center bg-slate-50 px-4">
       <Card className="w-full max-w-md p-6 text-center">
@@ -243,8 +207,6 @@ Se algum precisar de ajuste, use "Não aprovado" nele antes.`)) return;
   const pendentesDa = (n: number) => dados.ideias.filter(
     (i) => i.semana === n && i.status === 'pendente' && (!emConjunto || (eu && !meuVoto(i))),
   ).length;
-  // "Aprovar todos" vale para o mês: só aparece se nada pendente estiver fora da tela.
-  const tudoNaTela = criativos || grade || semanaSel === 'todas' || pendentesDa(semanaSel) === pendentes;
   // Mesmas regras do servidor (ação 'desfazer'): até 24h e antes de a equipe programar.
   const podeVoltarAtras = (i: Ideia) => {
     if (i.status === 'pendente' || (i.etapa !== 'aprovado' && i.etapa !== 'reprovado')) return false;
@@ -265,6 +227,7 @@ Se algum precisar de ajuste, use "Não aprovado" nele antes.`)) return;
               {criativos ? 'Aprovação de criativos · Tráfego pago' : 'Aprovação de conteúdo'}
             </p>
             <h1 className="mt-0.5 truncate font-display text-2xl font-bold tracking-tight text-slate-900">{c.nome}</h1>
+            <p className="text-sm text-slate-500 first-letter:uppercase">{formatMes(dados.mes)}</p>
           </div>
         </header>
 
@@ -293,21 +256,6 @@ Se algum precisar de ajuste, use "Não aprovado" nele antes.`)) return;
           </div>
         )}
 
-        {/* Seletor de mês */}
-        <div className="flex flex-wrap justify-center gap-2">
-          {(dados.meses.length ? dados.meses : [dados.mes]).map((m) => (
-            <button
-              key={m}
-              onClick={() => void carregar(m)}
-              className={`rounded-full border px-3.5 py-1.5 text-xs font-medium capitalize transition-colors ${
-                m === mes ? 'border-brand-200 bg-brand-50 text-brand-600' : 'border-slate-200 bg-white text-slate-600 hover:bg-slate-100'
-              }`}
-            >
-              {formatMes(m)}
-            </button>
-          ))}
-        </div>
-
         <div className="text-center text-sm text-slate-500">
           {glassify(dados.ideias.length === 0 ? `Nenhum ${rotulo} publicado neste mês ainda.` :
             pendentes === 0 ? `✅ Todos os ${rotulo}s deste mês já foram decididos.` :
@@ -316,14 +264,6 @@ Se algum precisar de ajuste, use "Não aprovado" nele antes.`)) return;
                   ? 'Você já decidiu tudo o que era seu. Aguardando os demais aprovadores.'
                   : `${pendentes} ${rotulo}(s) aguardando sua decisão.`)}
         </div>
-
-        {pendentes >= 2 && tudoNaTela && (
-          <div className="flex justify-center">
-            <Button onClick={() => void aprovarTodos()} disabled={salvando}>
-              <GlassIcon name="check-circle" /> Aprovar todos os {pendentes} pendentes
-            </Button>
-          </div>
-        )}
 
         {!criativos && (
           <div className="mx-auto flex w-fit gap-1 rounded-xl border border-slate-200 bg-white p-1 shadow-glass">
@@ -367,8 +307,6 @@ Se algum precisar de ajuste, use "Não aprovado" nele antes.`)) return;
           <GradeInstagram
             perfil={c}
             posts={dados.ideias}
-            mesesAnteriores={dados.meses.filter((m) => m < dados.mes).slice(0, 3)}
-            carregarMes={postsDoMes}
             abrir={setPrevia}
           />
         )}
@@ -376,7 +314,7 @@ Se algum precisar de ajuste, use "Não aprovado" nele antes.`)) return;
         {/* Conteúdos agrupados por semana; criativos de tráfego não têm semana: lista única */}
         <div className={grade ? 'hidden' : 'space-y-6'}>
           {/* Semanas vindas dos próprios posts: meses com 5 sábados têm semana 5, e
-              uma lista fixa escondia esses posts (que o "Aprovar todos" ainda aprovava). */}
+              uma lista fixa escondia esses posts. */}
           {(criativos ? [0] : semanas.filter((n) => semanaSel === 'todas' || n === semanaSel)).map((semana) => {
             const daSemana = criativos ? dados.ideias : dados.ideias.filter((i) => i.semana === semana);
             if (daSemana.length === 0) return null;
