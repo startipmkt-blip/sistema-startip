@@ -366,7 +366,7 @@ Se algum precisar de ajuste, use "Não aprovado" nele antes.`)) return;
                     <div className="h-px flex-1 bg-white/10" />
                   </div>
                 )}
-                <div className="grid gap-4 sm:grid-cols-2">
+                <div className="grid items-start gap-4 sm:grid-cols-2">
                   {daSemana.map((i) => (
                     <div key={i.id} className="rounded-2xl border border-white/10 bg-white/[0.03] p-5 shadow-sm">
                       <div className="mb-2 flex flex-wrap items-center gap-2">
@@ -383,30 +383,17 @@ Se algum precisar de ajuste, use "Não aprovado" nele antes.`)) return;
                           </span>
                         )}
                       </div>
-                      {driveInfo(i.link_drive).tipo === 'pasta' ? (
-                        <button
-                          type="button"
-                          onClick={() => setPrevia(i)}
-                          className="mb-3 block w-full rounded-xl border border-white/10 bg-white/5 px-3 py-6 text-center text-sm font-medium text-brand-300 hover:bg-white/10"
-                        >
-                          <GlassIcon name="play" /> Ver como fica no Instagram
-                        </button>
-                      ) : driveInfo(i.link_drive).tipo === 'arquivo' ? (
-                        <button
-                          type="button"
-                          onClick={() => setPrevia(i)}
-                          className="group relative mb-3 block w-full overflow-hidden rounded-xl border border-white/10 bg-black"
-                        >
-                          <img
-                            src={driveInfo(i.link_drive).thumbUrl}
-                            alt={`Prévia de ${i.titulo}`}
-                            loading="lazy"
-                            className="h-48 w-full object-cover opacity-90 transition-opacity group-hover:opacity-100"
-                          />
-                          <span className="absolute inset-0 grid place-items-center">
-                            <span className="rounded-full bg-black/60 px-4 py-2 text-sm font-medium text-white"><GlassIcon name="play" /> Ver no Instagram</span>
-                          </span>
-                        </button>
+                      {driveInfo(i.link_drive).previewUrl ? (
+                        <div className="mb-3">
+                          <PreviaInstagram post={i} perfil={c} patrocinado={criativos} compacta />
+                          <a
+                            href={driveInfo(i.link_drive).abrirUrl}
+                            target="_blank" rel="noreferrer noopener"
+                            className="mt-1.5 block text-center text-xs text-brand-300 hover:underline"
+                          >
+                            Ver o arquivo original no Drive ↗
+                          </a>
+                        </div>
                       ) : driveInfo(i.link_drive).abrirUrl ? (
                         <a
                           href={driveInfo(i.link_drive).abrirUrl}
@@ -418,7 +405,7 @@ Se algum precisar de ajuste, use "Não aprovado" nele antes.`)) return;
                       ) : null}
                       <h3 className="mb-1.5 text-base font-semibold text-slate-100">{i.titulo}</h3>
                       <p className="whitespace-pre-line text-sm leading-relaxed text-slate-300"><Linkify texto={i.descricao} /></p>
-                      {i.legenda && (
+                      {i.legenda && !driveInfo(i.link_drive).previewUrl && (
                         <div className="mt-3 rounded-xl border border-white/10 bg-white/5 p-3">
                           <p className="mb-1 text-xs font-semibold text-slate-400">Legenda do Instagram</p>
                           <p className="whitespace-pre-line break-words text-sm text-slate-200">{i.legenda}</p>

@@ -179,7 +179,15 @@ const Aparelho = ({ children, escuro = false }: { children: ReactNode; escuro?: 
 );
 
 /** Mostra o conteúdo como ele vai aparecer publicado no perfil do cliente. */
-export function PreviaInstagram({ post, perfil, patrocinado = false }: { post: PostPrevia; perfil: PerfilInstagram; patrocinado?: boolean }) {
+export function PreviaInstagram({
+  post, perfil, patrocinado = false, compacta = false,
+}: {
+  post: PostPrevia;
+  perfil: PerfilInstagram;
+  patrocinado?: boolean;
+  /** Dentro da lista: só o post, sem as barras do aplicativo. */
+  compacta?: boolean;
+}) {
   const drive = driveInfo(post.link_drive);
   const pasta = useArquivosPasta(drive.tipo === 'pasta' ? drive.id : undefined);
   const slides: Slide[] = drive.tipo === 'pasta'
@@ -257,7 +265,7 @@ export function PreviaInstagram({ post, perfil, patrocinado = false }: { post: P
             </>
           )}
         </div>
-        {!story && <BarraInferior perfil={perfil} escura />}
+        {!story && !compacta && <BarraInferior perfil={perfil} escura />}
       </Aparelho>
     );
   }
@@ -265,10 +273,12 @@ export function PreviaInstagram({ post, perfil, patrocinado = false }: { post: P
   const varios = slides.length > 1;
   return (
     <Aparelho>
-      <div className="flex items-center gap-6 border-b border-neutral-200 px-3 py-2.5">
-        <Icone nome="voltar" />
-        <span className="text-base font-bold">Publicações</span>
-      </div>
+      {!compacta && (
+        <div className="flex items-center gap-6 border-b border-neutral-200 px-3 py-2.5">
+          <Icone nome="voltar" />
+          <span className="text-base font-bold">Publicações</span>
+        </div>
+      )}
       <div className="flex items-center gap-2.5 px-3 py-2">
         <Avatar perfil={perfil} />
         <span className="min-w-0 truncate text-sm font-semibold">{usuario}{selo}</span>
@@ -286,7 +296,7 @@ export function PreviaInstagram({ post, perfil, patrocinado = false }: { post: P
                 <Video id={s.id} capa={miniaturaDrive(s.id)} abrirUrl={drive.abrirUrl} />
               ) : (
                 <img referrerPolicy="no-referrer"
-                  src={miniaturaDrive(s.id)} alt={`${post.titulo}${varios ? ` — ${n + 1} de ${slides.length}` : ''}`}
+                  src={miniaturaDrive(s.id)} loading="lazy" alt={`${post.titulo}${varios ? ` — ${n + 1} de ${slides.length}` : ''}`}
                   onLoad={n === 0 ? (e) => {
                     const { naturalWidth: w, naturalHeight: h } = e.currentTarget;
                     if (w && h) setProporcao(Math.min(1.91, Math.max(4 / 5, w / h)));
@@ -332,7 +342,7 @@ export function PreviaInstagram({ post, perfil, patrocinado = false }: { post: P
         {legenda && <Legenda usuario={usuario} texto={legenda} />}
         {data && <p className="text-xs text-neutral-500">{data}</p>}
       </div>
-      <BarraInferior perfil={perfil} />
+      {!compacta && <BarraInferior perfil={perfil} />}
     </Aparelho>
   );
 }
