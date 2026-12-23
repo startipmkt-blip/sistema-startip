@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { useParams, useSearchParams } from 'react-router-dom';
 import { driveInfo } from '@/modules/gestao-conteudo/types';
+import { rotuloSemana, semanasRotuladas } from '@/modules/gestao-conteudo/lib/semanas';
 import { PreviaInstagram } from '@/modules/gestao-conteudo/components/PreviaInstagram';
 import { GradeInstagram } from '@/modules/gestao-conteudo/components/GradeInstagram';
 import { Card } from '@/shared/ui/Card';
@@ -54,6 +55,21 @@ function formatMes(mes: string): string {
   return new Date(y, m - 1, 1).toLocaleDateString('pt-BR', { month: 'long', year: 'numeric' });
 }
 
+/**
+ * Semana que o link abre: a que tem algo esperando decisão (da atual em diante; senão a
+ * mais recente). Sem pendência, a semana de hoje ou a última com conteúdo.
+ */
+function semanaInicial(mes: string, ideias: Ideia[], pendente: (i: Ideia) => boolean): number {
+  const d = new Date();
+  const hoje = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+  const semanas = semanasRotuladas(mes);
+  const atual = hoje > (semanas.at(-1)?.fim ?? '') ? 99 : semanas.find((s) => hoje >= s.ini && hoje <= s.fim)?.numero ?? 0;
+  const numeros = (lista: Ideia[]) => [...new Set(lista.map((i) => i.semana))].sort((a, b) => a - b);
+  const comPendencia = numeros(ideias.filter(pendente));
+  const todas = numeros(ideias);
+  return comPendencia.find((n) => n >= atual) ?? comPendencia.at(-1) ?? todas.find((n) => n >= atual) ?? todas.at(-1) ?? 1;
+}
+
 /** `tipo="criativos"`: link próprio de aprovação dos criativos de tráfego pago (/aprovar-criativos/:slug). */
 export function AprovacaoPublicaPage({ tipo }: { tipo?: 'criativos' } = {}) {
   const criativos = tipo === 'criativos';
@@ -77,6 +93,14 @@ export function AprovacaoPublicaPage({ tipo }: { tipo?: 'criativos' } = {}) {
     setAprovadorId(id);
     try { localStorage.setItem(chaveAprovador, id); } catch { /* sem storage */ }
   }
+
+  // Escolhida uma vez por mês: aprovar não pode trocar a semana que o cliente está vendo.
+  const [escolha, setEscolha] = useState<{ mes: string; semana: number | 'todas' } | null>(null);
+  useEffect(() => {
+    if (!dados || escolha?.mes === dados.mes) return;
+    const pendente = (i: Ideia) => i.status === 'pendente' && !i.votos?.some((v) => v.aprovador_id === aprovadorId);
+    setEscolha({ mes: dados.mes, semana: semanaInicial(dados.mes, dados.ideias, pendente) });
+  }, [dados, escolha, aprovadorId]);
 
   async function carregar(mesAlvo?: string) {
     try {
@@ -205,6 +229,13 @@ Se algum precisar de ajuste, use "Não aprovado" nele antes.`)) return;
     (i) => i.status === 'pendente' && (!emConjunto || (eu && !meuVoto(i))),
   ).length;
   const podeDecidir = !emConjunto || !!eu;
+  const semanas = [...new Set(dados.ideias.map((i) => i.semana))].sort((a, b) => a - b);
+  const semanaSel = escolha?.mes === dados.mes ? escolha.semana : 'todas';
+  const pendentesDa = (n: number) => dados.ideias.filter(
+    (i) => i.semana === n && i.status === 'pendente' && (!emConjunto || (eu && !meuVoto(i))),
+  ).length;
+  // "Aprovar todos" vale para o mês: só aparece se nada pendente estiver fora da tela.
+  const tudoNaTela = criativos || grade || semanaSel === 'todas' || pendentesDa(semanaSel) === pendentes;
   // Mesmas regras do servidor (ação 'desfazer'): até 24h e antes de a equipe programar.
   const podeVoltarAtras = (i: Ideia) => {
     if (i.status === 'pendente' || (i.etapa !== 'aprovado' && i.etapa !== 'reprovado')) return false;
@@ -272,7 +303,7 @@ Se algum precisar de ajuste, use "Não aprovado" nele antes.`)) return;
                   : `${pendentes} ${rotulo}(s) aguardando sua decisão.`)}
         </div>
 
-        {pendentes >= 2 && (
+        {pendentes >= 2 && tudoNaTela && (
           <div className="flex justify-center">
             <Button onClick={() => void aprovarTodos()} disabled={salvando}>
               <GlassIcon name="check-circle" /> Aprovar todos os {pendentes} pendentes
@@ -284,6 +315,27 @@ Se algum precisar de ajuste, use "Não aprovado" nele antes.`)) return;
           <div className="flex justify-center gap-2">
             <Button variant={grade ? 'secondary' : 'primary'} onClick={() => setGrade(false)}>Lista</Button>
             <Button variant={grade ? 'primary' : 'secondary'} onClick={() => setGrade(true)}>Grade do Instagram</Button>
+          </div>
+        )}
+
+        {!criativos && !grade && semanas.length > 1 && (
+          <div className="flex flex-wrap justify-center gap-2">
+            {[...semanas, 'todas' as const].map((n) => (
+              <button
+                key={n}
+                type="button"
+                onClick={() => setEscolha({ mes: dados.mes, semana: n })}
+                aria-pressed={n === semanaSel}
+                className={`rounded-full border px-4 py-2 text-sm font-medium ${
+                  n === semanaSel ? 'border-brand-400 bg-brand-500 text-white' : 'border-white/15 text-slate-200 hover:bg-white/10'
+                }`}
+              >
+                {n === 'todas' ? 'Mês todo' : `Semana ${n}`}
+                {n !== 'todas' && pendentesDa(n) > 0 && (
+                  <span className="ml-2 rounded-full bg-amber-400 px-1.5 text-xs font-bold text-black">{pendentesDa(n)}</span>
+                )}
+              </button>
+            ))}
           </div>
         )}
 
@@ -301,7 +353,7 @@ Se algum precisar de ajuste, use "Não aprovado" nele antes.`)) return;
         <div className={grade ? 'hidden' : 'space-y-6'}>
           {/* Semanas vindas dos próprios posts: meses com 5 sábados têm semana 5, e
               uma lista fixa escondia esses posts (que o "Aprovar todos" ainda aprovava). */}
-          {(criativos ? [0] : [...new Set(dados.ideias.map((i) => i.semana))].sort((a, b) => a - b)).map((semana) => {
+          {(criativos ? [0] : semanas.filter((n) => semanaSel === 'todas' || n === semanaSel)).map((semana) => {
             const daSemana = criativos ? dados.ideias : dados.ideias.filter((i) => i.semana === semana);
             if (daSemana.length === 0) return null;
             return (
@@ -309,7 +361,7 @@ Se algum precisar de ajuste, use "Não aprovado" nele antes.`)) return;
                 {!criativos && (
                   <div className="mb-3 flex items-center gap-3">
                     <span className="rounded-full border border-brand-400/30 bg-brand-500/10 px-3 py-1 text-sm font-semibold text-brand-200">
-                      Semana {semana}
+                      {rotuloSemana(dados.mes, semana)}
                     </span>
                     <div className="h-px flex-1 bg-white/10" />
                   </div>
