@@ -5,7 +5,7 @@ import { useAuth } from '@/shared/auth/AuthProvider';
 import { posicaoDaDemanda } from '../lib/periodo';
 import type { CriativoAnexo } from '@/modules/ideias/criativos/types';
 import {
-  iniciarTimerDemanda, pararTimerDemanda, TOCADORES, type Tocador,
+  iniciarTimerDemanda, pararTimerDemanda, TOCADORES, MARCA_ALTERACAO, type Tocador,
 } from '@/modules/demandas/api/cronometroApi';
 import { proximaData, segundaDaSemana, type Renovacao } from '@/modules/demandas/lib/renovacao';
 import { sincronizarGestaoConteudo } from './sincronizarConteudo';
@@ -25,7 +25,8 @@ async function sincronizarCronometro(opts: {
       const tocador = (TOCADORES as readonly string[]).includes(opts.responsavelNome ?? '')
         ? (opts.responsavelNome as Tocador)
         : DESIGNER_PADRAO;
-      await iniciarTimerDemanda({ id: opts.id, titulo: opts.titulo }, tocador, 'designer_demanda_id');
+      const alteracao = await ehAlteracao(opts.id, opts.de);
+      await iniciarTimerDemanda({ id: opts.id, titulo: opts.titulo }, tocador, 'designer_demanda_id', alteracao);
     } else if (opts.para !== 'em_andamento' && (opts.de === 'em_andamento' || opts.de === undefined)) {
       await pararTimerDemanda(opts.id, 'designer_demanda_id');
     }
@@ -34,6 +35,15 @@ async function sincronizarCronometro(opts: {
     console.error('Falha ao sincronizar com o cronômetro:', e);
     return { cronometroErro: e instanceof Error ? e.message : String(e) };
   }
+}
+
+// Voltar de Alteração/aprovação/concluído, ou ter pedido de alteração pendente, é retrabalho.
+async function ehAlteracao(id: string, de?: DesignerStatus): Promise<boolean> {
+  if (de === 'alteracao' || de === 'aprovacao' || de === 'concluido') return true;
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const { data } = await (supabase.from as any)('designer_demandas')
+    .select('reprovado_em, alteracao_obs').eq('id', id).maybeSingle();
+  return !!(data?.reprovado_em || data?.alteracao_obs?.trim());
 }
 
 // Marca início (1ª vez em andamento) e conclusão; reabrir limpa a conclusão.
@@ -432,4 +442,72 @@ export function formatarDuracao(seg: number): string {
   if (h > 0) return `${h}h${String(m).padStart(2, '0')}`;
   if (m > 0) return `${m}min`;
   return `${seg}s`;
+}
+
+// ---------- Sessões de um dia (aba "Por dia") ----------
+export interface SessaoDia {
+  /** Início da primeira sessão do dia. */
+  inicio: string;
+  segundos: number;
+}
+
+export interface TocadaDia {
+  normal: SessaoDia | null;
+  alteracao: SessaoDia | null;
+}
+
+// Sessões anteriores a esta data não têm a marca de alteração: nelas, voltar em outro dia
+// a uma peça que já foi entregue conta como alteração.
+const INICIO_DA_MARCA = '2026-12-24T03:00:00Z';
+
+export function useSessoesDoDia(dia: string, demandas: DesignerDemanda[] | undefined) {
+  return useQuery({
+    queryKey: ['cronometro', 'designer-dia', dia, demandas?.length ?? 0],
+    enabled: !!demandas,
+    queryFn: async (): Promise<Record<string, TocadaDia>> => {
+      const ini = new Date(`${dia}T00:00:00`);
+      const fim = new Date(ini);
+      fim.setDate(fim.getDate() + 1);
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      const tabela = () => (supabase.from as any)('registros_tempo');
+      const { data, error } = await tabela()
+        .select('designer_demanda_id, descricao, inicio, fim, duracao_segundos, pausado, inicio_pausa, tempo_pausado_total')
+        .not('designer_demanda_id', 'is', null)
+        .gte('inicio', ini.toISOString())
+        .lt('inicio', fim.toISOString())
+        .order('inicio', { ascending: true });
+      if (error) throw error;
+      const sessoes = data ?? [];
+      if (sessoes.length === 0) return {};
+
+      const ids = Array.from(new Set(sessoes.map((r: { designer_demanda_id: string }) => r.designer_demanda_id)));
+      const { data: antes, error: errAntes } = await tabela()
+        .select('designer_demanda_id')
+        .in('designer_demanda_id', ids)
+        .lt('inicio', ini.toISOString());
+      if (errAntes) throw errAntes;
+      const jaTrabalhada = new Set((antes ?? []).map((r: { designer_demanda_id: string }) => r.designer_demanda_id));
+      const entregue = new Set(
+        (demandas ?? [])
+          .filter((d) => d.reprovado_em || d.status === 'alteracao' || d.status === 'aprovacao' || d.status === 'concluido')
+          .map((d) => d.id),
+      );
+
+      const mapa: Record<string, TocadaDia> = {};
+      for (const r of sessoes) {
+        const id = r.designer_demanda_id as string;
+        const alteracao = !!r.descricao?.startsWith(MARCA_ALTERACAO)
+          || (new Date(r.inicio) < new Date(INICIO_DA_MARCA) && jaTrabalhada.has(id) && entregue.has(id));
+        const t = (mapa[id] ??= { normal: null, alteracao: null });
+        const s = (t[alteracao ? 'alteracao' : 'normal'] ??= { inicio: r.inicio, segundos: 0 });
+        s.segundos += r.fim ? (r.duracao_segundos ?? 0) : segundosAberto({
+          inicio: r.inicio, quem: '', pausado: !!r.pausado,
+          pausadoSeg: r.tempo_pausado_total ?? 0, inicioPausa: r.inicio_pausa ?? null,
+        });
+      }
+      return mapa;
+    },
+    refetchInterval: 30_000,
+    retry: false,
+  });
 }

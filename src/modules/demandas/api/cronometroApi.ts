@@ -46,12 +46,16 @@ async function fecharRegistrosAbertos(filtro: FiltroRegistro): Promise<void> {
   }
 }
 
+// Marca, na descrição do registro, que aquela sessão foi um retrabalho.
+export const MARCA_ALTERACAO = 'Alteração: ';
+
 export type OrigemDemanda = 'demanda_id' | 'designer_demanda_id';
 
 export async function iniciarTimerDemanda(
   demanda: { id: string; titulo: string },
   tocador: Tocador,
   origem: OrigemDemanda = 'demanda_id',
+  alteracao = false,
 ): Promise<void> {
   if (IS_DEMO) return;
 
@@ -79,7 +83,7 @@ export async function iniciarTimerDemanda(
   const { error } = await db.from('registros_tempo').insert({
     usuario_id: usuario.id,
     tipo_tarefa_id: tipo.id,
-    descricao: titulo,
+    descricao: alteracao ? `${MARCA_ALTERACAO}${titulo}` : titulo,
     inicio: new Date().toISOString(),
     [origem]: demanda.id,
   });
