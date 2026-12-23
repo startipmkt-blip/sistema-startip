@@ -1,8 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { useParams, useSearchParams } from 'react-router-dom';
 import { driveInfo } from '@/modules/gestao-conteudo/types';
-import { VideoDrive } from '@/modules/gestao-conteudo/components/VideoDrive';
-import { CarrosselPasta } from '@/modules/gestao-conteudo/components/CarrosselPasta';
+import { PreviaInstagram } from '@/modules/gestao-conteudo/components/PreviaInstagram';
 import { Card } from '@/shared/ui/Card';
 import { Badge } from '@/shared/ui/Badge';
 import { Spinner } from '@/shared/ui/Spinner';
@@ -28,11 +27,12 @@ interface Ideia {
   decidido_em?: string | null;
   legenda?: string;
   hora_postagem?: string | null;
+  capa_url?: string | null;
   votos?:{ aprovador_id: string; decisao: 'aprovado' | 'reprovado'; justificativa: string }[];
 }
 
 interface Dados {
-  cliente: { id: string; nome: string; logo_url: string | null };
+  cliente: { id: string; nome: string; logo_url: string | null; instagram?: string | null; foto_url?: string | null };
   mes: string;
   meses: string[];
   ideias: Ideia[];
@@ -309,7 +309,7 @@ Se algum precisar de ajuste, use "Não aprovado" nele antes.`)) return;
                           onClick={() => setPrevia(i)}
                           className="mb-3 block w-full rounded-xl border border-white/10 bg-white/5 px-3 py-6 text-center text-sm font-medium text-brand-300 hover:bg-white/10"
                         >
-                          <GlassIcon name="play" /> Ver todas as imagens do carrossel
+                          <GlassIcon name="play" /> Ver como fica no Instagram
                         </button>
                       ) : driveInfo(i.link_drive).tipo === 'arquivo' ? (
                         <button
@@ -324,7 +324,7 @@ Se algum precisar de ajuste, use "Não aprovado" nele antes.`)) return;
                             className="h-48 w-full object-cover opacity-90 transition-opacity group-hover:opacity-100"
                           />
                           <span className="absolute inset-0 grid place-items-center">
-                            <span className="rounded-full bg-black/60 px-4 py-2 text-sm font-medium text-white"><GlassIcon name="play" /> Ver prévia</span>
+                            <span className="rounded-full bg-black/60 px-4 py-2 text-sm font-medium text-white"><GlassIcon name="play" /> Ver no Instagram</span>
                           </span>
                         </button>
                       ) : driveInfo(i.link_drive).abrirUrl ? (
@@ -447,36 +447,19 @@ Se algum precisar de ajuste, use "Não aprovado" nele antes.`)) return;
       <Modal
         open={previa !== null}
         onClose={() => setPrevia(null)}
-        size="xl"
+        size="md"
         semBlur
         title={previa?.titulo ?? ''}
       >
         {previa && driveInfo(previa.link_drive).previewUrl && (
           <div className="space-y-3">
-            {driveInfo(previa.link_drive).tipo === 'pasta' ? (
-              <CarrosselPasta pastaId={driveInfo(previa.link_drive).id as string} titulo={previa.titulo} />
-            ) : previa.formato === 'reels' && driveInfo(previa.link_drive).id ? (
-              <VideoDrive
-                id={driveInfo(previa.link_drive).id as string}
-                titulo={previa.titulo}
-                abrirUrl={driveInfo(previa.link_drive).abrirUrl}
-                thumbUrl={driveInfo(previa.link_drive).thumbUrl}
-              />
-            ) : (
-              <iframe
-                src={driveInfo(previa.link_drive).previewUrl}
-                title={previa.titulo}
-                allow="autoplay; fullscreen"
-                allowFullScreen
-                className="h-[65vh] w-full rounded-xl border border-white/10 bg-black"
-              />
-            )}
+            <PreviaInstagram key={previa.id} post={previa} perfil={c} patrocinado={criativos} />
             <a
               href={driveInfo(previa.link_drive).abrirUrl}
               target="_blank" rel="noreferrer noopener"
               className="block text-center text-xs text-brand-300 hover:underline"
             >
-              Se o vídeo não abrir direito, toque aqui para ver no Drive ↗
+              Ver o arquivo original no Drive ↗
             </a>
             {previa.status === 'pendente' && (
               <div className="flex gap-2">

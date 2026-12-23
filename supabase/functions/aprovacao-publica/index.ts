@@ -149,6 +149,45 @@ type Categoria = 'organico' | 'criativo';
 const categoriaDoTipo = (tipo?: string | null): Categoria => (tipo === 'criativos' ? 'criativo' : 'organico');
 const rotuloDe = (c: Categoria) => (c === 'criativo' ? 'criativo' : 'conteúdo');
 
+// Arroba e foto de perfil para a prévia estilo Instagram. A foto vem da Meta
+// (a URL expira, por isso o cache curto); sem conta ligada, a tela usa o logo.
+const perfis = new Map<string, { ate: number; instagram: string | null; foto_url: string | null }>();
+
+async function perfilInstagram(sb: any, cli: any) {
+  const guardado = perfis.get(cli.id);
+  if (guardado && guardado.ate > Date.now()) return { instagram: guardado.instagram, foto_url: guardado.foto_url };
+
+  let instagram: string | null = cli.ig_username ?? null;
+  let foto_url: string | null = null;
+  const token = Deno.env.get('META_PUBLICACAO_TOKEN') ?? '';
+  if (cli.ig_user_id && token) {
+    try {
+      const r = await fetch(`https://graph.facebook.com/v27.0/${cli.ig_user_id}?fields=username,profile_picture_url`, {
+        headers: { authorization: `Bearer ${token}` }, signal: AbortSignal.timeout(4000),
+      });
+      const j = await r.json();
+      instagram = j.username ?? instagram;
+      foto_url = j.profile_picture_url ?? null;
+    } catch (_e) { /* best effort */ }
+  }
+  if (!instagram) {
+    const { data } = await sb.from('marketplace_perfis').select('instagram').eq('cliente_id', cli.id).maybeSingle();
+    instagram = String(data?.instagram ?? '').trim()
+      .replace(/^https?:\/\/(www\.)?instagram\.com\//i, '').replace(/^@/, '').split(/[/?]/)[0] || null;
+  }
+  perfis.set(cli.id, { ate: Date.now() + 3600_000, instagram, foto_url });
+  return { instagram, foto_url };
+}
+
+// Capa do reels fica em bucket privado: o link público recebe uma URL assinada.
+async function comCapa(sb: any, posts: any[]): Promise<any[]> {
+  return await Promise.all(posts.map(async ({ capa_path, ...p }) => {
+    if (!capa_path) return p;
+    const { data } = await sb.storage.from('publicacao').createSignedUrl(capa_path, 6 * 3600);
+    return { ...p, capa_url: data?.signedUrl ?? null };
+  }));
+}
+
 function mesAtual(): string {
   const d = new Date();
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
@@ -166,10 +205,11 @@ serve(async (req) => {
 
     const { data: cli } = await sb
       .from('clientes')
-      .select('id, nome, logo_url')
+      .select('id, nome, logo_url, ig_user_id, ig_username')
       .eq('central_slug', slug)
       .maybeSingle();
     if (!cli) return json({ error: 'link inválido' }, 404);
+    const cliente = { id: (cli as any).id, nome: (cli as any).nome, logo_url: (cli as any).logo_url };
 
     // Ideias de conteúdo (etapa anterior à produção) — página /aprovar-ideias/:slug
     if (url.searchParams.get('tipo') === 'ideias') {
@@ -192,14 +232,14 @@ serve(async (req) => {
         .order('dia_postagem', { ascending: true, nullsFirst: false })
         .order('created_at', { ascending: true });
 
-      return json({ cliente: cli, mes: mesAlvo, meses: mesesIdeias, ideias: lista ?? [] });
+      return json({ cliente, mes: mesAlvo, meses: mesesIdeias, ideias: lista ?? [] });
     }
 
     const categoria = categoriaDoTipo(url.searchParams.get('tipo'));
 
     const { data: ideias } = await sb
       .from('conteudo_aprovacao')
-      .select('id, titulo, descricao, formato, semana, dia_postagem, status, justificativa, mes_referencia, link_drive, etapa, decidido_em, legenda, hora_postagem')
+      .select('id, titulo, descricao, formato, semana, dia_postagem, status, justificativa, mes_referencia, link_drive, etapa, decidido_em, legenda, hora_postagem, capa_path')
       .eq('cliente_id', (cli as any).id)
       .eq('categoria', categoria)
       .eq('mes_referencia', mes)
@@ -237,10 +277,10 @@ serve(async (req) => {
         votosPorPost.set(v.post_id, arr);
       }
     }
-    const comVotos = lista.map((i) => ({ ...i, votos: votosPorPost.get(i.id) ?? [] }));
+    const comVotos = await comCapa(sb, lista.map((i) => ({ ...i, votos: votosPorPost.get(i.id) ?? [] })));
 
     return json({
-      cliente: cli, mes, meses: mesesUnicos, ideias: comVotos, categoria,
+      cliente: { ...cliente, ...(await perfilInstagram(sb, cli)) }, mes, meses: mesesUnicos, ideias: comVotos, categoria,
       aprovadores: (aprovadores ?? []).length >= 2 ? aprovadores : [],
     });
   }

@@ -5,7 +5,7 @@ import { Select } from '@/shared/ui/Select';
 import { useContasInstagram, useVincularInstagram } from '@/modules/gestao-conteudo/api/instagramApi';
 import type { ClienteGestao } from '@/modules/gestao-conteudo/utils';
 
-/** Em qual perfil do Instagram os posts deste cliente serão publicados. */
+/** Perfil do Instagram do cliente: usado na prévia da aprovação e, se ligada, na publicação. */
 export function ContaInstagram({ cliente }: { cliente: ClienteGestao }) {
   const [trocando, setTrocando] = useState(false);
   const escolher = !cliente.ig_user_id || trocando;
@@ -34,7 +34,7 @@ export function ContaInstagram({ cliente }: { cliente: ClienteGestao }) {
         </div>
       ) : (
         <>
-          <span className="text-slate-200">Publica em <strong>@{cliente.ig_username}</strong></span>
+          <span className="text-slate-200">{cliente.publicar_instagram ? 'Publica em' : 'Perfil na prévia:'} <strong>@{cliente.ig_username}</strong></span>
           <Button variant="secondary" onClick={() => setTrocando(true)}>Trocar conta</Button>
         </>
       )}

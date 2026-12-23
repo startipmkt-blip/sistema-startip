@@ -285,7 +285,7 @@ export function DetalheCliente({ cliente, mes, mesAtual, posts, etapaFiltro }: P
         </ul>
       )}
 
-      {automatico && <ContaInstagram cliente={cliente} />}
+      <ContaInstagram cliente={cliente} />
 
       {/* Metas */}
       <Card className="flex flex-wrap items-end gap-3 p-3">
