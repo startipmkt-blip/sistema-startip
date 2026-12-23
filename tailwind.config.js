@@ -17,6 +17,20 @@ export default {
           800: '#1e3a8a',
           900: '#172554',
         },
+        // Agenda (post-its marca-texto) e marca Startip do logo.
+        agenda: {
+          livre: '#b4ff39',
+          'livre-fita': '#9be81f',
+          ocupado: '#ff5fae',
+          'ocupado-fita': '#f0409a',
+          meu: '#1e9be0',
+          'meu-fita': '#1788c7',
+          tinta: '#0f172a',
+          apoio: '#475569',
+          linha: '#dbe2ea',
+          fundo: '#eef2f6',
+          whatsapp: '#0b7a3f',
+        },
       },
       fontFamily: {
         // Corpo em Montserrat; títulos em Poppins (font-display).

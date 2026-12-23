@@ -34,6 +34,7 @@ export const navGrupos: NavGrupo[] = [
     titulo: 'Clientes',
     itens: [
       { label: 'Clientes', to: '/clientes', icon: 'clientes', comingSoon: false },
+      { label: 'Agenda', to: '/agenda', icon: 'calendar', comingSoon: false, equipeOnly: true },
       { label: 'CS Clientes', to: '/cs-clientes', icon: 'star', comingSoon: false, equipeOnly: true },
       { label: 'Onboarding', to: '/onboarding', icon: 'onboarding', comingSoon: false },
     ],

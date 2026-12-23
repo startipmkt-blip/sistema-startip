@@ -6,6 +6,13 @@ verify_jwt = false
 [functions.aprovacao-publica]
 verify_jwt = false
 
+[functions.agenda-publica]
+verify_jwt = false
+
+# o retorno do login do Google chega sem JWT; as ações da equipe conferem o usuário no código
+[functions.agenda-google]
+verify_jwt = false
+
 [functions.central-cliente]
 verify_jwt = false
 

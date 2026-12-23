@@ -30,6 +30,8 @@ import { MetaAdsGestorPage } from '@/modules/meta-ads/pages/MetaAdsGestorPage';
 import { TrafegoPage } from '@/modules/trafego/pages/TrafegoPage';
 import { PainelGestorPage } from '@/modules/trafego/pages/PainelGestorPage';
 import { DesignerPage } from '@/modules/designer/pages/DesignerPage';
+import { AgendaPage } from '@/modules/agenda-visitas/pages/AgendaPage';
+import { MarcarPage } from '@/modules/agenda-visitas/pages/MarcarPage';
 import { Navigate } from 'react-router-dom';
 import { MarketplacePublicoPage } from '@/pages/MarketplacePublicoPage';
 import { CadastroPublicoPage } from '@/pages/CadastroPublicoPage';
@@ -73,6 +75,7 @@ export const router = criarRouter([
   { path: '/tv/:slug', element: <PainelTvPage /> },
   { path: '/otim/:token', element: <OtimizacoesPublicaPage /> },
   { path: '/onb/:token', element: <OnboardingPublicoPage /> },
+  { path: '/marcar/:slug', element: <MarcarPage /> },
   { path: '/marketplace', element: <MarketplacePublicoPage /> },
   {
     element: <ProtectedRoute />,
@@ -124,6 +127,7 @@ export const router = criarRouter([
           { path: 'painel-cliente', element: <Navigate to="/area-cliente" replace /> },
           { path: 'trafego',    element: <RequireModulo modulo="diretoria"><TrafegoPage /></RequireModulo> },
           { path: 'painel-gestor', element: <RequireModulo modulo="diretoria"><PainelGestorPage /></RequireModulo> },
+          { path: 'agenda', element: <RequireModulo modulo="agenda"><AgendaPage /></RequireModulo> },
           { path: 'alertas', element: <RequireModulo modulo="alertas"><AlertasPage /></RequireModulo> },
           { path: 'otimizacoes', element: <RequireModulo modulo="otimizacoes"><OtimizacoesListaPage /></RequireModulo> },
           { path: 'otimizacoes/:slug', element: <RequireModulo modulo="otimizacoes"><OtimizacoesClientePage /></RequireModulo> },

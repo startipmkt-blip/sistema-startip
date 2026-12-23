@@ -15,6 +15,7 @@ export interface ModuloInfo {
 // Módulos que podem ser liberados por permissão (Início é sempre liberado).
 export const MODULOS: ModuloInfo[] = [
   { key: 'clientes', label: 'Clientes' },
+  { key: 'agenda', label: 'Agenda' },
   { key: 'crm', label: 'CRM' },
   { key: 'financeiro', label: 'Financeiro' },
   { key: 'area-cliente', label: 'Área do Cliente' },
