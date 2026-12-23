@@ -83,7 +83,7 @@ function Legenda({ usuario, texto, clara = false }: { usuario: string; texto: st
         )}
       </p>
       {longa && (
-        <button type="button" onClick={() => setAberta(!aberta)} className={clara ? 'text-white/70' : 'text-neutral-500'}>
+        <button type="button" onClick={() => setAberta(!aberta)} className={clara ? 'text-neutral-50/70' : 'text-neutral-500'}>
           {aberta ? 'menos' : '... mais'}
         </button>
       )}
@@ -106,7 +106,7 @@ function Video({ id, capa, abrirUrl, encaixe = 'object-cover' }: { id: string; c
         <img referrerPolicy="no-referrer" src={capa} alt="" className="absolute inset-0 h-full w-full object-cover opacity-60" />
         <a
           href={abrirUrl} target="_blank" rel="noreferrer noopener"
-          className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 whitespace-nowrap rounded-full bg-black/70 px-4 py-2 text-sm font-medium text-white"
+          className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 whitespace-nowrap rounded-full bg-black/70 px-4 py-2 text-sm font-medium text-neutral-50"
         >
           Abrir vídeo no Drive ↗
         </a>
@@ -126,13 +126,13 @@ function Video({ id, capa, abrirUrl, encaixe = 'object-cover' }: { id: string; c
         className={`absolute inset-0 h-full w-full cursor-pointer ${encaixe}`}
       />
       {!tocando && (
-        <span className="pointer-events-none absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 rounded-full bg-black/50 p-4 text-white">
+        <span className="pointer-events-none absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 rounded-full bg-black/50 p-4 text-neutral-50">
           <Icone nome="play" className="h-8 w-8" cheio />
         </span>
       )}
       <button
         type="button" onClick={() => setMudo(!mudo)} aria-label={mudo ? 'Ligar o som' : 'Desligar o som'}
-        className="absolute right-3 top-12 z-10 rounded-full bg-black/50 p-2 text-white"
+        className="absolute right-3 top-12 z-10 rounded-full bg-black/50 p-2 text-neutral-50"
       >
         <Icone nome={mudo ? 'mudo' : 'som'} className="h-4 w-4" />
       </button>
@@ -162,7 +162,7 @@ function useCarrossel(total: number) {
 
 function BarraInferior({ perfil, escura = false }: { perfil: PerfilInstagram; escura?: boolean }) {
   return (
-    <div className={`flex items-center justify-around py-2.5 ${escura ? 'bg-black text-white' : 'border-t border-neutral-200 bg-white text-neutral-900'}`} aria-hidden>
+    <div className={`flex items-center justify-around py-2.5 ${escura ? 'bg-black text-neutral-50' : 'border-t border-neutral-200 bg-white text-neutral-900'}`} aria-hidden>
       <Icone nome="casa" />
       <Icone nome="busca" />
       <Icone nome="mais" />
@@ -173,7 +173,7 @@ function BarraInferior({ perfil, escura = false }: { perfil: PerfilInstagram; es
 }
 
 const Aparelho = ({ children, escuro = false }: { children: ReactNode; escuro?: boolean }) => (
-  <div className={`mx-auto w-full max-w-[400px] overflow-hidden rounded-2xl border border-white/10 font-sans ${escuro ? 'bg-black text-white' : 'bg-white text-neutral-900'}`}>
+  <div className={`mx-auto w-full max-w-[400px] overflow-hidden rounded-2xl border border-white/10 font-sans ${escuro ? 'bg-black text-neutral-50' : 'bg-white text-neutral-900'}`}>
     {children}
   </div>
 );
@@ -309,7 +309,7 @@ export function PreviaInstagram({
         </div>
         {varios && (
           <>
-            <span className="absolute right-3 top-3 rounded-full bg-black/65 px-2.5 py-1 text-xs text-white">
+            <span className="absolute right-3 top-3 rounded-full bg-black/65 px-2.5 py-1 text-xs text-neutral-50">
               {carrossel.atual + 1}/{slides.length}
             </span>
             {carrossel.atual > 0 && (

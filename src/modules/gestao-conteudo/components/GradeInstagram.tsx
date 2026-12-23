@@ -24,7 +24,7 @@ function Quadro<T extends PostGrade>({ post, abrir }: { post: T; abrir: (p: T) =
         <span className="block px-2 text-xs text-neutral-600">{post.titulo}</span>
       )}
       {(drive.tipo === 'pasta' || post.formato === 'reels' || post.formato === 'video') && (
-        <span className="absolute right-1.5 top-1.5 text-white drop-shadow-[0_1px_2px_rgba(0,0,0,0.8)]">
+        <span className="absolute right-1.5 top-1.5 text-neutral-50 drop-shadow-[0_1px_2px_rgba(0,0,0,0.8)]">
           <Icone nome={drive.tipo === 'pasta' ? 'carrossel' : 'reels'} className="h-4 w-4" />
         </span>
       )}

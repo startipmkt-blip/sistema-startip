@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { useParams, useSearchParams } from 'react-router-dom';
 import { driveInfo } from '@/modules/gestao-conteudo/types';
 import { rotuloSemana, semanasRotuladas } from '@/modules/gestao-conteudo/lib/semanas';
@@ -9,6 +9,7 @@ import { Badge } from '@/shared/ui/Badge';
 import { Spinner } from '@/shared/ui/Spinner';
 import { Button } from '@/shared/ui/Button';
 import { Modal } from '@/shared/ui/Modal';
+import { BrandMark } from '@/shared/ui/BrandMark';
 import { GlassIcon, glassify } from '@/shared/ui/GlassIcon';
 import { Linkify } from '@/shared/ui/Linkify';
 import { LogoCliente } from '@/shared/ui/LogoCliente';
@@ -101,6 +102,14 @@ export function AprovacaoPublicaPage({ tipo }: { tipo?: 'criativos' } = {}) {
     const pendente = (i: Ideia) => i.status === 'pendente' && !i.votos?.some((v) => v.aprovador_id === aprovadorId);
     setEscolha({ mes: dados.mes, semana: semanaInicial(dados.mes, dados.ideias, pendente) });
   }, [dados, escolha, aprovadorId]);
+
+  // Mesmo tema claro do sistema (vale também para os modais), só enquanto o link está aberto.
+  useLayoutEffect(() => {
+    const html = document.documentElement;
+    const jaEra = html.classList.contains('light');
+    html.classList.add('light');
+    return () => { if (!jaEra) html.classList.remove('light'); };
+  }, []);
 
   async function carregar(mesAlvo?: string) {
     try {
@@ -210,14 +219,14 @@ Se algum precisar de ajuste, use "Não aprovado" nele antes.`)) return;
   }
 
   if (erro) return (
-    <div className="flex min-h-screen items-center justify-center bg-slate-950 px-4">
+    <div className="flex min-h-screen items-center justify-center bg-slate-50 px-4">
       <Card className="w-full max-w-md p-6 text-center">
         <div className="mb-3 text-3xl"><GlassIcon name="alert" /></div>
         <div className="text-slate-100">{erro}</div>
       </Card>
     </div>
   );
-  if (!dados) return <div className="flex min-h-screen items-center justify-center bg-slate-950"><Spinner /></div>;
+  if (!dados) return <div className="flex min-h-screen items-center justify-center bg-slate-50"><Spinner /></div>;
 
   const c = dados.cliente;
   const aprovadores = dados.aprovadores ?? [];
@@ -246,18 +255,23 @@ Se algum precisar de ajuste, use "Não aprovado" nele antes.`)) return;
   };
 
   return (
-    <div className="min-h-screen bg-slate-950 px-4 py-8">
-      <div className="mx-auto max-w-4xl space-y-6">
-        <header className="text-center">
-          {c.logo_url && <LogoCliente src={c.logo_url} alt="" className="mx-auto mb-3 h-16 w-16 rounded-xl border border-white/10 object-contain p-1" />}
-          <h1 className="text-2xl font-semibold text-white">{c.nome}</h1>
-          <p className="mt-1 text-xs text-slate-400">{criativos ? 'Aprovação de Criativos · Tráfego pago · Startip' : 'Aprovação de Conteúdo · Startip'}</p>
+    <div className="min-h-screen bg-slate-50 px-4 py-6">
+      <div className="mx-auto max-w-4xl space-y-5">
+        <div className="flex justify-center"><BrandMark sub="" /></div>
+        <header className="flex items-center gap-4 rounded-2xl border border-slate-200 bg-white p-4 shadow-glass sm:p-5">
+          {c.logo_url && <LogoCliente src={c.logo_url} alt="" className="h-16 w-16 shrink-0 rounded-xl border border-slate-200 object-contain p-1" />}
+          <div className="min-w-0">
+            <p className="text-xs font-semibold uppercase tracking-wider text-brand-500">
+              {criativos ? 'Aprovação de criativos · Tráfego pago' : 'Aprovação de conteúdo'}
+            </p>
+            <h1 className="mt-0.5 truncate font-display text-2xl font-bold tracking-tight text-slate-900">{c.nome}</h1>
+          </div>
         </header>
 
         {emConjunto && (
           <div className="rounded-2xl border border-brand-400/30 bg-brand-500/10 p-4 text-center">
-            <p className="text-sm font-medium text-white">Este {rotulo} é aprovado em conjunto.</p>
-            <p className="mt-0.5 text-xs text-slate-300">
+            <p className="text-sm font-semibold text-slate-900">Este {rotulo} é aprovado em conjunto.</p>
+            <p className="mt-0.5 text-xs text-slate-600">
               Cada pessoa aprova por si e o {rotulo} só fica aprovado quando todos aprovarem. Quem está aprovando agora?
             </p>
             <div className="mt-3 flex flex-wrap justify-center gap-2">
@@ -268,8 +282,8 @@ Se algum precisar de ajuste, use "Não aprovado" nele antes.`)) return;
                   onClick={() => escolherAprovador(a.id)}
                   className={`rounded-full border px-4 py-1.5 text-sm font-medium ${
                     a.id === aprovadorId
-                      ? 'border-brand-400 bg-brand-500 text-white'
-                      : 'border-white/15 text-slate-200 hover:bg-white/10'
+                      ? 'border-brand-500 bg-brand-500 text-white'
+                      : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-100'
                   }`}
                 >
                   {a.nome}
@@ -285,8 +299,8 @@ Se algum precisar de ajuste, use "Não aprovado" nele antes.`)) return;
             <button
               key={m}
               onClick={() => void carregar(m)}
-              className={`rounded-full border px-3 py-1 text-xs capitalize ${
-                m === mes ? 'border-brand-400 bg-brand-500/20 text-white' : 'border-white/10 text-slate-300 hover:bg-white/5'
+              className={`rounded-full border px-3.5 py-1.5 text-xs font-medium capitalize transition-colors ${
+                m === mes ? 'border-brand-200 bg-brand-50 text-brand-600' : 'border-slate-200 bg-white text-slate-600 hover:bg-slate-100'
               }`}
             >
               {formatMes(m)}
@@ -294,7 +308,7 @@ Se algum precisar de ajuste, use "Não aprovado" nele antes.`)) return;
           ))}
         </div>
 
-        <div className="text-center text-xs text-slate-400">
+        <div className="text-center text-sm text-slate-500">
           {glassify(dados.ideias.length === 0 ? `Nenhum ${rotulo} publicado neste mês ainda.` :
             pendentes === 0 ? `✅ Todos os ${rotulo}s deste mês já foram decididos.` :
               emConjunto && !eu ? 'Escolha seu nome acima para aprovar.' :
@@ -312,9 +326,19 @@ Se algum precisar de ajuste, use "Não aprovado" nele antes.`)) return;
         )}
 
         {!criativos && (
-          <div className="flex justify-center gap-2">
-            <Button variant={grade ? 'secondary' : 'primary'} onClick={() => setGrade(false)}>Lista</Button>
-            <Button variant={grade ? 'primary' : 'secondary'} onClick={() => setGrade(true)}>Grade do Instagram</Button>
+          <div className="mx-auto flex w-fit gap-1 rounded-xl border border-slate-200 bg-white p-1 shadow-glass">
+            {[false, true].map((g) => (
+              <button
+                key={String(g)}
+                type="button"
+                onClick={() => setGrade(g)}
+                className={`rounded-lg px-4 py-2 text-sm font-medium transition-colors ${
+                  g === grade ? 'bg-brand-50 text-brand-600' : 'text-slate-600 hover:bg-slate-100'
+                }`}
+              >
+                {g ? 'Grade do Instagram' : 'Lista'}
+              </button>
+            ))}
           </div>
         )}
 
@@ -327,7 +351,7 @@ Se algum precisar de ajuste, use "Não aprovado" nele antes.`)) return;
                 onClick={() => setEscolha({ mes: dados.mes, semana: n })}
                 aria-pressed={n === semanaSel}
                 className={`rounded-full border px-4 py-2 text-sm font-medium ${
-                  n === semanaSel ? 'border-brand-400 bg-brand-500 text-white' : 'border-white/15 text-slate-200 hover:bg-white/10'
+                  n === semanaSel ? 'border-brand-500 bg-brand-500 text-white' : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-100'
                 }`}
               >
                 {n === 'todas' ? 'Mês todo' : `Semana ${n}`}
@@ -360,15 +384,15 @@ Se algum precisar de ajuste, use "Não aprovado" nele antes.`)) return;
               <section key={semana}>
                 {!criativos && (
                   <div className="mb-3 flex items-center gap-3">
-                    <span className="rounded-full border border-brand-400/30 bg-brand-500/10 px-3 py-1 text-sm font-semibold text-brand-200">
+                    <span className="text-sm font-semibold text-slate-900">
                       {rotuloSemana(dados.mes, semana)}
                     </span>
-                    <div className="h-px flex-1 bg-white/10" />
+                    <div className="h-px flex-1 bg-slate-200" />
                   </div>
                 )}
                 <div className="grid items-start gap-4 sm:grid-cols-2">
                   {daSemana.map((i) => (
-                    <div key={i.id} className="rounded-2xl border border-white/10 bg-white/[0.03] p-5 shadow-sm">
+                    <div key={i.id} className="rounded-2xl border border-slate-200 bg-white p-4 shadow-glass sm:p-5">
                       <div className="mb-2 flex flex-wrap items-center gap-2">
                         <Badge tone="slate">{(criativos ? FORMATO_CRIATIVO_LABEL[i.formato] : undefined) ?? FORMATO_LABEL[i.formato] ?? i.formato}</Badge>
                         <Badge tone={i.status === 'aprovado' ? 'green' : i.status === 'reprovado' ? 'red' : 'amber'}>
@@ -377,7 +401,7 @@ Se algum precisar de ajuste, use "Não aprovado" nele antes.`)) return;
                             : 'Reprovado'}
                         </Badge>
                         {i.dia_postagem && (
-                          <span className="rounded-full bg-white/5 px-2 py-0.5 text-xs text-slate-300">
+                          <span className="rounded-full bg-slate-100 px-2 py-0.5 text-xs text-slate-600">
                             <GlassIcon name="calendar" /> postar em {new Date(`${i.dia_postagem}T00:00:00`).toLocaleDateString('pt-BR', { day: '2-digit', month: 'long' })}
                             {i.hora_postagem && ` às ${i.hora_postagem.slice(0, 5)}`}
                           </span>
@@ -403,8 +427,8 @@ Se algum precisar de ajuste, use "Não aprovado" nele antes.`)) return;
                           Abrir material no Drive ↗
                         </a>
                       ) : null}
-                      <h3 className="mb-1.5 text-base font-semibold text-slate-100">{i.titulo}</h3>
-                      <p className="whitespace-pre-line text-sm leading-relaxed text-slate-300"><Linkify texto={i.descricao} /></p>
+                      <h3 className="mb-1.5 text-base font-semibold text-slate-900">{i.titulo}</h3>
+                      <p className="whitespace-pre-line text-sm leading-relaxed text-slate-600"><Linkify texto={i.descricao} /></p>
                       {i.legenda && !driveInfo(i.link_drive).previewUrl && (
                         <div className="mt-3 rounded-xl border border-white/10 bg-white/5 p-3">
                           <p className="mb-1 text-xs font-semibold text-slate-400">Legenda do Instagram</p>
@@ -478,7 +502,7 @@ Se algum precisar de ajuste, use "Não aprovado" nele antes.`)) return;
           })}
         </div>
 
-        <footer className="pt-6 text-center text-xs text-slate-400">
+        <footer className="pt-6 text-center text-xs text-slate-500">
           Suas decisões são registradas na nossa plataforma. Dúvidas? Fale com seu gerente.
         </footer>
       </div>
