@@ -35,9 +35,11 @@ const ICONES = {
   som: 'M4 9v6h4l5 4V5L8 9zM17 8.5a5 5 0 0 1 0 7',
   mudo: 'M4 9v6h4l5 4V5L8 9zM16.500 9.500l5 5M21.500 9.500l-5 5',
   play: 'M7 4l13 8-13 8z',
+  grade: 'M3 3h18v18H3zM9 3v18M15 3v18M3 9h18M3 15h18',
+  carrossel: 'M4 8h11a1 1 0 0 1 1 1v11a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1zM8 4h11a1 1 0 0 1 1 1v11',
 } as const;
 
-function Icone({ nome, className = 'h-6 w-6', cheio = false }: { nome: keyof typeof ICONES; className?: string; cheio?: boolean }) {
+export function Icone({ nome, className = 'h-6 w-6', cheio = false }: { nome: keyof typeof ICONES; className?: string; cheio?: boolean }) {
   return (
     <svg
       viewBox="0 0 24 24" className={className} aria-hidden
@@ -50,7 +52,7 @@ function Icone({ nome, className = 'h-6 w-6', cheio = false }: { nome: keyof typ
 
 const Pontos = () => <span className="text-lg font-bold leading-none tracking-wider" aria-hidden>•••</span>;
 
-function Avatar({ perfil, className = 'h-8 w-8', anel = true }: { perfil: PerfilInstagram; className?: string; anel?: boolean }) {
+export function Avatar({ perfil, className = 'h-8 w-8', anel = true }: { perfil: PerfilInstagram; className?: string; anel?: boolean }) {
   const [falhou, setFalhou] = useState(false);
   const src = (!falhou && perfil.foto_url) || perfil.logo_url;
   return (

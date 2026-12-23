@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { useParams, useSearchParams } from 'react-router-dom';
 import { driveInfo } from '@/modules/gestao-conteudo/types';
 import { PreviaInstagram } from '@/modules/gestao-conteudo/components/PreviaInstagram';
+import { GradeInstagram } from '@/modules/gestao-conteudo/components/GradeInstagram';
 import { Card } from '@/shared/ui/Card';
 import { Badge } from '@/shared/ui/Badge';
 import { Spinner } from '@/shared/ui/Spinner';
@@ -61,6 +62,7 @@ export function AprovacaoPublicaPage({ tipo }: { tipo?: 'criativos' } = {}) {
   const [query] = useSearchParams();
   const mesDoLink = query.get('mes') ?? undefined;
   const [previa, setPrevia] = useState<Ideia | null>(null);
+  const [grade, setGrade] = useState(false);
   const [dados, setDados] = useState<Dados | null>(null);
   const [erro, setErro] = useState<string | null>(null);
   const [mes, setMes] = useState<string | null>(null);
@@ -107,6 +109,15 @@ export function AprovacaoPublicaPage({ tipo }: { tipo?: 'criativos' } = {}) {
     document.addEventListener('visibilitychange', recarregar);
     return () => { window.clearInterval(t); document.removeEventListener('visibilitychange', recarregar); };
   }, [slug]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  async function postsDoMes(m: string): Promise<Ideia[]> {
+    const u = new URL(FN_URL);
+    u.searchParams.set('slug', slug);
+    u.searchParams.set('mes', m);
+    const r = await fetch(u.toString(), { cache: 'no-store' });
+    if (!r.ok) throw new Error('erro');
+    return ((await r.json()) as Dados).ideias;
+  }
 
   async function decidir(id: string, status: 'aprovado' | 'reprovado', just = '') {
     setSalvando(true);
@@ -269,8 +280,25 @@ Se algum precisar de ajuste, use "Não aprovado" nele antes.`)) return;
           </div>
         )}
 
+        {!criativos && (
+          <div className="flex justify-center gap-2">
+            <Button variant={grade ? 'secondary' : 'primary'} onClick={() => setGrade(false)}>Lista</Button>
+            <Button variant={grade ? 'primary' : 'secondary'} onClick={() => setGrade(true)}>Grade do Instagram</Button>
+          </div>
+        )}
+
+        {grade && (
+          <GradeInstagram
+            perfil={c}
+            posts={dados.ideias}
+            mesesAnteriores={dados.meses.filter((m) => m < dados.mes).slice(0, 3)}
+            carregarMes={postsDoMes}
+            abrir={setPrevia}
+          />
+        )}
+
         {/* Conteúdos agrupados por semana; criativos de tráfego não têm semana: lista única */}
-        <div className="space-y-6">
+        <div className={grade ? 'hidden' : 'space-y-6'}>
           {/* Semanas vindas dos próprios posts: meses com 5 sábados têm semana 5, e
               uma lista fixa escondia esses posts (que o "Aprovar todos" ainda aprovava). */}
           {(criativos ? [0] : [...new Set(dados.ideias.map((i) => i.semana))].sort((a, b) => a - b)).map((semana) => {
