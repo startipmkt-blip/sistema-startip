@@ -98,8 +98,12 @@ export function SemanaAtual({ clientes, onAbrir }: Props) {
   const linhas = useMemo((): Linha[] => {
     const porCliente = new Map<string, Post[]>();
     const ids = new Set(clientes.map((c) => c.id));
-    for (const post of postsQ.data ?? []) {
-      if (post.semana !== semana?.numero || !ids.has(post.cliente_id)) continue;
+    for (const original of postsQ.data ?? []) {
+      if (original.semana !== semana?.numero || !ids.has(original.cliente_id)) continue;
+      // A publicação automática agenda sem mudar a etapa, que segue "aprovado" até publicar.
+      const agendado = original.etapa === 'aprovado'
+        && (original.publicacao_status === 'agendado' || original.publicacao_status === 'publicando');
+      const post: Post = agendado ? { ...original, etapa: 'programado' } : original;
       const lista = porCliente.get(post.cliente_id) ?? [];
       lista.push(post);
       porCliente.set(post.cliente_id, lista);
