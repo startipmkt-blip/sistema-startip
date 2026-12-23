@@ -7,7 +7,7 @@ import {
   DIAS_SEMANA, ETAPAS, isoData, segundaDaSemana, type Etapa, type Post,
 } from '@/modules/gestao-conteudo/types';
 import {
-  COR_ETAPA, ETAPAS_PRONTAS, alertasDoCliente, contar, textoTempoMedio, type ClienteGestao,
+  COR_ETAPA, ETAPAS_PRONTAS, alertasDoCliente, contar, etapaExibida, textoTempoMedio, type ClienteGestao,
 } from '@/modules/gestao-conteudo/utils';
 import { PostCard } from './PostCard';
 import { PreviaDrive } from './PreviaDrive';
@@ -149,7 +149,7 @@ export function AgendaSemana({
   const idsClientes = new Set(clientes.map((c) => c.id));
   const nomes = new Map(clientes.map((c) => [c.id, c.nome]));
   const posts = (data ?? []).filter(
-    (p) => idsClientes.has(p.cliente_id) && (!etapaFiltro || p.etapa === etapaFiltro),
+    (p) => idsClientes.has(p.cliente_id) && (!etapaFiltro || etapaExibida(p) === etapaFiltro),
   );
   const hoje = isoData(new Date());
   const naoProntos = posts.filter((p) => !ETAPAS_PRONTAS.includes(p.etapa)).length;

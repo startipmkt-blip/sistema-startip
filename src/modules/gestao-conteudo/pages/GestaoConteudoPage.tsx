@@ -14,7 +14,7 @@ import {
 } from '@/modules/gestao-conteudo/types';
 import { SemanaAtual } from '@/modules/gestao-conteudo/components/SemanaAtual';
 import { IdeiasAprovacao } from '@/modules/gestao-conteudo/components/IdeiasAprovacao';
-import { contar, type ClienteGestao } from '@/modules/gestao-conteudo/utils';
+import { contar, etapaExibida, type ClienteGestao } from '@/modules/gestao-conteudo/utils';
 import { DetalheCliente } from '@/modules/gestao-conteudo/components/DetalheCliente';
 import { CriativosAba } from '@/modules/gestao-conteudo/components/CriativosAba';
 import { ConfigModal } from '@/modules/gestao-conteudo/components/ConfigModal';
@@ -76,7 +76,7 @@ export function GestaoConteudoPage() {
   const carregando = clientesQ.isLoading || postsQ.isLoading;
 
   // Visões da carteira respeitam o filtro de etapa (só clientes que têm algo nela).
-  const postsFiltrados = etapaFiltro ? posts.filter((p) => p.etapa === etapaFiltro) : posts;
+  const postsFiltrados = etapaFiltro ? posts.filter((p) => etapaExibida(p) === etapaFiltro) : posts;
   const clientesVisiveis = etapaFiltro
     ? clientes.filter((c) => postsFiltrados.some((p) => p.cliente_id === c.id))
     : clientes;

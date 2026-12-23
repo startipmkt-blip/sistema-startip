@@ -5,7 +5,7 @@ import { GlassIcon } from '@/shared/ui/GlassIcon';
 import { LogoCliente } from '@/shared/ui/LogoCliente';
 import { usePostsDoMes } from '@/modules/gestao-conteudo/api/gestaoApi';
 import { type Etapa, type Post } from '@/modules/gestao-conteudo/types';
-import { contar, type ClienteGestao } from '@/modules/gestao-conteudo/utils';
+import { contar, etapaExibida, type ClienteGestao } from '@/modules/gestao-conteudo/utils';
 import { semanasRotuladas } from '@/modules/gestao-conteudo/lib/semanas';
 import { diasEntre, hojeLocal, mesDaSemana } from '@/modules/designer/lib/periodo';
 
@@ -100,10 +100,7 @@ export function SemanaAtual({ clientes, onAbrir }: Props) {
     const ids = new Set(clientes.map((c) => c.id));
     for (const original of postsQ.data ?? []) {
       if (original.semana !== semana?.numero || !ids.has(original.cliente_id)) continue;
-      // A publicação automática agenda sem mudar a etapa, que segue "aprovado" até publicar.
-      const agendado = original.etapa === 'aprovado'
-        && (original.publicacao_status === 'agendado' || original.publicacao_status === 'publicando');
-      const post: Post = agendado ? { ...original, etapa: 'programado' } : original;
+      const post: Post = { ...original, etapa: etapaExibida(original) };
       const lista = porCliente.get(post.cliente_id) ?? [];
       lista.push(post);
       porCliente.set(post.cliente_id, lista);

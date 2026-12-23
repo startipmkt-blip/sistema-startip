@@ -4,6 +4,7 @@ import { ETAPAS, ETAPA_INFO, driveInfo, type Etapa, type Post } from '@/modules/
 import { GlassIcon } from '@/shared/ui/GlassIcon';
 import { miniaturaDrive, useArquivosPasta } from './CarrosselPasta';
 import { PublicacaoInfo } from './PublicacaoInfo';
+import { etapaExibida } from '@/modules/gestao-conteudo/utils';
 
 interface Props {
   post: Post;
@@ -28,7 +29,7 @@ export function PostCard({
   const info = driveInfo(post.link_drive);
   const pasta = useArquivosPasta(info.tipo === 'pasta' ? info.id : undefined);
   const capa = info.tipo === 'pasta' ? pasta.data?.[0] : undefined;
-  const etapa = ETAPA_INFO[post.etapa];
+  const etapa = ETAPA_INFO[etapaExibida(post)];
   const [thumbOk, setThumbOk] = useState(true);
   // link novo = nova chance para a miniatura (antes ficava presa após uma falha)
   useEffect(() => { setThumbOk(true); }, [post.link_drive]);

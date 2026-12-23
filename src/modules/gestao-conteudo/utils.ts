@@ -13,9 +13,15 @@ export const COR_ETAPA: Record<Etapa, string> = {
 
 const DIA_MS = 24 * 60 * 60 * 1000;
 
+/** A publicação automática agenda sem mudar a etapa, que segue "aprovado" até publicar. */
+export function etapaExibida(p: Post): Etapa {
+  const agendado = p.publicacao_status === 'agendado' || p.publicacao_status === 'publicando';
+  return p.etapa === 'aprovado' && agendado ? 'programado' : p.etapa;
+}
+
 export function contar(posts: Post[]): Record<Etapa, number> {
   const base = Object.fromEntries(ETAPAS.map((e) => [e.id, 0])) as Record<Etapa, number>;
-  for (const p of posts) base[p.etapa] += 1;
+  for (const p of posts) base[etapaExibida(p)] += 1;
   return base;
 }
 

@@ -15,7 +15,7 @@ import {
 } from '@/modules/gestao-conteudo/types';
 import { useLigarPublicacao } from '@/modules/gestao-conteudo/api/publicacaoApi';
 import { ContaInstagram } from './ContaInstagram';
-import { alertasDoCliente, contar, textoTempoMedio, type ClienteGestao } from '@/modules/gestao-conteudo/utils';
+import { alertasDoCliente, contar, etapaExibida, textoTempoMedio, type ClienteGestao } from '@/modules/gestao-conteudo/utils';
 import { semanasRotuladas } from '@/modules/gestao-conteudo/lib/semanas';
 import { videoDriveUrl } from './VideoDrive';
 import { PostCard } from './PostCard';
@@ -70,7 +70,7 @@ export function DetalheCliente({ cliente, mes, mesAtual, posts, etapaFiltro }: P
   const [aviso, setAviso] = useState<{ tipo: 'ok' | 'erro'; texto: string } | null>(null);
 
   const semanasMes = useMemo(() => semanasRotuladas(mes), [mes]);
-  const visiveis = etapaFiltro ? posts.filter((p) => p.etapa === etapaFiltro) : posts;
+  const visiveis = etapaFiltro ? posts.filter((p) => etapaExibida(p) === etapaFiltro) : posts;
   const n = contar(posts);
   const alertas = alertasDoCliente(
     { ...cliente, conteudos_por_semana: Number(porSemana) || 0, posts_por_mes: Number(porMes) || 0 },
@@ -366,7 +366,7 @@ export function DetalheCliente({ cliente, mes, mesAtual, posts, etapaFiltro }: P
       ) : (
         <div className="flex gap-3 overflow-x-auto pb-2">
           {ETAPAS.filter((e) => !etapaFiltro || e.id === etapaFiltro).map((e) => {
-            const coluna = visiveis.filter((p) => p.etapa === e.id);
+            const coluna = visiveis.filter((p) => etapaExibida(p) === e.id);
             return (
               <section key={e.id} className="w-64 shrink-0 rounded-xl border border-white/10 bg-white/[0.02] p-2">
                 <div className="mb-2 flex items-center justify-between px-1 text-sm font-semibold text-slate-100">
