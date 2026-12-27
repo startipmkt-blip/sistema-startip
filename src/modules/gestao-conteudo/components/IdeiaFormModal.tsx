@@ -31,7 +31,7 @@ type Modo = 'zero' | 'inspiracao';
 
 const VAZIO: IdeiaForm = {
   titulo: '', descricao: '', formato: 'reels', semana: 1, dia_postagem: null,
-  pilar_id: null, plataformas: ['instagram'], funil: null, como_aplicar: '', cenas: [], inspiracao_id: null,
+  pilar_id: null, plataformas: ['instagram'], funil: null, como_aplicar: '', info_designer: '', cenas: [], inspiracao_id: null,
 };
 
 export function IdeiaFormModal({ open, onClose, clienteId, mes, ideia, semanaInicial, substituiId }: Props) {
@@ -56,7 +56,7 @@ export function IdeiaFormModal({ open, onClose, clienteId, mes, ideia, semanaIni
       ? {
         titulo: ideia.titulo, descricao: ideia.descricao, formato: ideia.formato, semana: ideia.semana,
         dia_postagem: ideia.dia_postagem, pilar_id: ideia.pilar_id ?? null, plataformas: ideia.plataformas ?? [],
-        funil: ideia.funil ?? null, como_aplicar: ideia.como_aplicar ?? '', cenas: ideia.cenas ?? [],
+        funil: ideia.funil ?? null, como_aplicar: ideia.como_aplicar ?? '', info_designer: ideia.info_designer ?? '', cenas: ideia.cenas ?? [],
         inspiracao_id: ideia.inspiracao_id ?? null,
       }
       : { ...VAZIO, semana: semanaInicial ?? 1 });
@@ -228,6 +228,12 @@ export function IdeiaFormModal({ open, onClose, clienteId, mes, ideia, semanaIni
               </Campo>
               <Campo label="Legenda">
                 <EditorRico placeholder="Legenda que vai no post do Instagram..." value={form.como_aplicar ?? ''} onChange={(v) => set('como_aplicar', v)} />
+              </Campo>
+            </Secao>
+
+            <Secao icone="palette" titulo="Para o designer" subtitulo="Só a equipe vê. Não aparece para o cliente.">
+              <Campo label="Orientações de produção">
+                <EditorRico placeholder="Referências, fotos a usar, instruções de arte..." value={form.info_designer ?? ''} onChange={(v) => set('info_designer', v)} />
               </Campo>
             </Secao>
 

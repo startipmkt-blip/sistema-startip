@@ -133,6 +133,8 @@ export interface Ideia {
   plataformas?: string[];
   funil?: string | null;
   como_aplicar?: string;
+  /** Orientações internas (migration 0107). Só o designer vê. */
+  info_designer?: string;
   cenas?: CenaIdeia[];
   inspiracao_id?: string | null;
   // Revisão interna (migration 0096). O cliente nunca vê.
@@ -171,7 +173,7 @@ export interface CenaIdeia {
 export const SEMANA_EXTRA = 6;
 
 export type IdeiaForm = Pick<Ideia, 'titulo' | 'descricao' | 'formato' | 'semana' | 'dia_postagem'>
-  & Partial<Pick<Ideia, 'pilar_id' | 'plataformas' | 'funil' | 'como_aplicar' | 'cenas' | 'inspiracao_id' | 'substitui_id'>>;
+  & Partial<Pick<Ideia, 'pilar_id' | 'plataformas' | 'funil' | 'como_aplicar' | 'info_designer' | 'cenas' | 'inspiracao_id' | 'substitui_id'>>;
 
 export const STATUS_IDEIA: Record<StatusIdeia, { label: string; emoji: string; tone: 'slate' | 'amber' | 'green' | 'red' }> = {
   rascunho:  { label: 'Rascunho',            emoji: '📝', tone: 'slate' },

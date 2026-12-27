@@ -20,7 +20,7 @@ export interface IdeiaBanco {
   usada_semana: string | null;
   created_at: string;
   /** O que a ideia tinha na linha editorial além de título, descrição e formato (migration 0097). */
-  dados?: Partial<Pick<Ideia, 'como_aplicar' | 'cenas' | 'pilar_id' | 'plataformas' | 'funil' | 'inspiracao_id'>> & { mes_origem?: string };
+  dados?: Partial<Pick<Ideia, 'como_aplicar' | 'info_designer' | 'cenas' | 'pilar_id' | 'plataformas' | 'funil' | 'inspiracao_id'>> & { mes_origem?: string };
 }
 
 const demoBanco: IdeiaBanco[] = [];
@@ -111,7 +111,7 @@ export function useAplicarIdeiaBanco() {
         cliente_id: p.ideia.cliente_id,
         titulo: p.ideia.titulo,
         briefing: briefingDaIdeia({
-          descricao: p.ideia.descricao, como_aplicar: p.ideia.dados?.como_aplicar ?? '', cenas: p.ideia.dados?.cenas ?? [],
+          descricao: p.ideia.descricao, como_aplicar: p.ideia.dados?.como_aplicar ?? '', info_designer: p.ideia.dados?.info_designer ?? '', cenas: p.ideia.dados?.cenas ?? [],
         }) || null,
         tipo: tipoDesigner(p.ideia.formato),
         status: 'a_fazer',
@@ -158,7 +158,7 @@ export function useGuardarNoBanco() {
           id: crypto.randomUUID(), cliente_id: ideia.cliente_id, titulo: ideia.titulo, descricao: ideia.descricao,
           formato: ideia.formato, anexos: [], usada_em: null, usada_semana: null, created_at: new Date().toISOString(),
           dados: {
-            como_aplicar: ideia.como_aplicar, cenas: ideia.cenas, pilar_id: ideia.pilar_id,
+            como_aplicar: ideia.como_aplicar, info_designer: ideia.info_designer, cenas: ideia.cenas, pilar_id: ideia.pilar_id,
             plataformas: ideia.plataformas, funil: ideia.funil, inspiracao_id: ideia.inspiracao_id,
             mes_origem: ideia.mes_referencia,
           },

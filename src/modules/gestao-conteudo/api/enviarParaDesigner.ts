@@ -15,9 +15,11 @@ function tipoDaIdeia(formato: string): DesignerTipo {
   return 'post';
 }
 
-/** Briefing interno para o designer: descrição, direção criativa e cenas (nada disso vai ao cliente). */
-export function briefingDaIdeia(i: Pick<Ideia, 'descricao' | 'como_aplicar' | 'cenas'>): string {
+/** Briefing interno para o designer: descrição, legenda, orientações e cenas (o briefing não vai ao cliente). */
+export function briefingDaIdeia(i: Pick<Ideia, 'descricao' | 'como_aplicar' | 'info_designer' | 'cenas'>): string {
   const partes: string[] = [];
+  const interno = textoPuro(i.info_designer).trim();
+  if (interno) partes.push(`Para o designer: ${interno}`);
   const desc = textoPuro(i.descricao).trim();
   if (desc) partes.push(desc);
   const como = textoPuro(i.como_aplicar).trim();

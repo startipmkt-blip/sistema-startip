@@ -245,7 +245,7 @@ export function RevisaoModal({ fila, inicio = 0, nomeCliente, onClose }: Props) 
             ) : (
               <>
                 <PedidoRevisao ideia={ideia} />
-                {!textoPuro(ideia.descricao).trim() && !textoPuro(ideia.como_aplicar).trim() && !ideia.cenas?.length && (
+                {!textoPuro(ideia.descricao).trim() && !textoPuro(ideia.como_aplicar).trim() && !textoPuro(ideia.info_designer).trim() && !ideia.cenas?.length && (
                   <div className="rounded-xl border border-dashed border-white/15 p-6 text-center">
                     <p className="text-sm font-semibold text-slate-100">Esta ideia só tem o título</p>
                     <p className="mt-1 text-xs text-slate-400">
@@ -255,6 +255,7 @@ export function RevisaoModal({ fila, inicio = 0, nomeCliente, onClose }: Props) 
                   </div>
                 )}
                 {bloco('Descrição / contexto', textoPuro(ideia.descricao).trim())}
+                {bloco('Para o designer', textoPuro(ideia.info_designer).trim())}
                 {bloco('Legenda', textoPuro(ideia.como_aplicar).trim())}
                 {(ideia.cenas?.length ?? 0) > 0 && (
                   <section>
