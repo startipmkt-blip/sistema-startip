@@ -85,8 +85,8 @@ export function IdeiaFormModal({ open, onClose, clienteId, mes, ideia, semanaIni
       titulo: i.titulo,
       formato: formatoParaConteudo(i.formato),
       // Junta o texto (pode ser HTML do editor) com o link sem perder as quebras de linha.
-      descricao: paraHtml(i.descricao) + (i.link ? paraHtml(`Referência: ${i.link}`) : ''),
-      como_aplicar: i.insights,
+      // Os insights são anotação interna: ficam na descrição, nunca na legenda.
+      descricao: paraHtml(i.descricao) + paraHtml(i.insights) + (i.link ? paraHtml(`Referência: ${i.link}`) : ''),
       inspiracao_id: i.id,
     }));
     setModo('zero');
@@ -155,7 +155,7 @@ export function IdeiaFormModal({ open, onClose, clienteId, mes, ideia, semanaIni
             </div>
           ) : (
             <div className="flex flex-col gap-2">
-              <p className="text-xs text-slate-400">Escolha uma inspiração: título, formato, contexto e "como aplicar" vêm preenchidos.</p>
+              <p className="text-xs text-slate-400">Escolha uma inspiração: título, formato e contexto vêm preenchidos.</p>
               {inspDisponiveis.map((i) => (
                 <button key={i.id} type="button" onClick={() => usarInspiracao(i.id)}
                   className="secao-form flex items-center gap-3 rounded-xl border border-white/10 p-2.5 text-left hover:border-brand-400">
@@ -226,8 +226,8 @@ export function IdeiaFormModal({ open, onClose, clienteId, mes, ideia, semanaIni
               <Campo label="Descrição / Contexto">
                 <EditorRico placeholder="Breve contexto do item..." value={form.descricao} onChange={(v) => set('descricao', v)} />
               </Campo>
-              <Campo label="Como aplicar">
-                <EditorRico placeholder="Como adaptar / abordagem a usar (vira Ângulo/Abordagem no roteiro)..." value={form.como_aplicar ?? ''} onChange={(v) => set('como_aplicar', v)} />
+              <Campo label="Legenda">
+                <EditorRico placeholder="Legenda que vai no post do Instagram..." value={form.como_aplicar ?? ''} onChange={(v) => set('como_aplicar', v)} />
               </Campo>
             </Secao>
 

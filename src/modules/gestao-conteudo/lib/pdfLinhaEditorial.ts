@@ -45,7 +45,7 @@ export async function baixarPdfLinhaEditorial(p: {
         (i.plataformas ?? []).join(', '), STATUS_IDEIA[i.status].label].filter(Boolean).join(' · ');
       texto(meta, 9, 'normal', [90, 104, 117]);
       if (i.descricao) texto(textoPuro(i.descricao), 9.5);
-      if (i.como_aplicar) texto(`Como aplicar: ${textoPuro(i.como_aplicar)}`, 9.5);
+      if (i.como_aplicar) texto(`Legenda: ${textoPuro(i.como_aplicar)}`, 9.5);
       (i.cenas ?? []).forEach((c, k) => {
         texto(`Cena ${k + 1}: ${c.acontece}${c.fala ? ` — Fala: ${c.fala}` : ''}${c.foto_apoio ? ' (foto de apoio)' : ''}`, 9);
       });

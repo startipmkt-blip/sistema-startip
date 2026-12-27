@@ -21,7 +21,7 @@ export function briefingDaIdeia(i: Pick<Ideia, 'descricao' | 'como_aplicar' | 'c
   const desc = textoPuro(i.descricao).trim();
   if (desc) partes.push(desc);
   const como = textoPuro(i.como_aplicar).trim();
-  if (como) partes.push(`Como aplicar: ${como}`);
+  if (como) partes.push(`Legenda: ${como}`);
   (i.cenas ?? []).forEach((c, n) => {
     const linhas = [`Cena ${n + 1}: ${c.acontece}`];
     if (c.fala) linhas.push(`Fala: ${c.fala}`);

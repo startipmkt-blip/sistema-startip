@@ -255,7 +255,7 @@ export function RevisaoModal({ fila, inicio = 0, nomeCliente, onClose }: Props) 
                   </div>
                 )}
                 {bloco('Descrição / contexto', textoPuro(ideia.descricao).trim())}
-                {bloco('Como aplicar', textoPuro(ideia.como_aplicar).trim())}
+                {bloco('Legenda', textoPuro(ideia.como_aplicar).trim())}
                 {(ideia.cenas?.length ?? 0) > 0 && (
                   <section>
                     <h4 className="text-[11px] font-bold uppercase tracking-wide text-slate-400">Cenas</h4>

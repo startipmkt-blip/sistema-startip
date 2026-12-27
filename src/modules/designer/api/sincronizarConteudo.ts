@@ -1,4 +1,6 @@
 import { supabase } from '@/shared/lib/supabaseClient';
+import { textoPuro } from '@/shared/ui/texto-rico/regras';
+import { LEGENDA_MAXIMA } from '@/modules/gestao-conteudo/types';
 import { mesDaSemana, posicaoDaDemanda, semanaDe } from '../lib/periodo';
 import type { DesignerStatus, DesignerTipo } from './demandasApi';
 import type { ConteudoTipo } from '@/modules/conteudo/types';
@@ -14,6 +16,18 @@ function formatoDaDemanda(tipo: DesignerTipo): ConteudoTipo {
   return 'estatico';
 }
 
+/** Legenda que a social media escreveu no item da linha editorial, já em texto puro. */
+async function legendaDaIdeia(ideiaId: string | null): Promise<string> {
+  if (!ideiaId) return '';
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const { data } = await (supabase.from as any)('ideias_conteudo')
+    .select('como_aplicar').eq('id', ideiaId).maybeSingle();
+  return textoPuro(data?.como_aplicar)
+    .replace(/^\s*(copy|legenda)\s*:\s*/i, '') // o rótulo digitado no campo não vai para o Instagram
+    .trim()
+    .slice(0, LEGENDA_MAXIMA);
+}
+
 /**
  * Garante que a demanda tenha um post correspondente em conteudo_aprovacao
  * quando ela está em "aguardando aprovação" ou "concluída". Idempotente:
@@ -24,7 +38,7 @@ export async function sincronizarGestaoConteudo(demandaId: string): Promise<void
   try {
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     const { data, error } = await (supabase.from as any)('designer_demandas')
-      .select('id, cliente_id, titulo, descricao, briefing, tipo, categoria, status, prazo, concluido_em, created_at, link_conteudo, semana_ref')
+      .select('id, cliente_id, titulo, descricao, briefing, tipo, categoria, status, prazo, concluido_em, created_at, link_conteudo, semana_ref, ideia_id')
       .eq('id', demandaId)
       .maybeSingle();
     if (error || !data) return;
@@ -47,10 +61,11 @@ export async function sincronizarGestaoConteudo(demandaId: string): Promise<void
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     const tbl = (supabase.from as any)('conteudo_aprovacao');
     const { data: existente, error: eSel } = await tbl
-      .select('id, etapa')
+      .select('id, etapa, legenda')
       .eq('designer_demanda_id', demandaId)
       .maybeSingle();
     if (eSel) return;
+    const legenda = await legendaDaIdeia(data.ideia_id);
 
     if (existente) {
       // Repassa só dados editoriais (a descrição/briefing da demanda é interna e NUNCA vai ao cliente); etapa continua a que o gestor escolheu — exceto peça
@@ -67,6 +82,9 @@ export async function sincronizarGestaoConteudo(demandaId: string): Promise<void
           categoria,
           // Só repassa quando há link: nunca apaga o que o gestor já colou no post.
           ...(link ? { link_drive: link } : {}),
+          // Só preenche legenda vazia; em peça já aprovada, mudar a legenda exigiria nova aprovação.
+          ...(legenda && !existente.legenda?.trim() && !['aprovado', 'programado', 'publicado'].includes(existente.etapa)
+            ? { legenda } : {}),
           ...refeita,
         })
         .eq('id', existente.id);
@@ -80,6 +98,7 @@ export async function sincronizarGestaoConteudo(demandaId: string): Promise<void
         descricao: '',
         formato,
         link_drive: link,
+        legenda,
         visivel_cliente: false,
         etapa: 'editado',
         status: 'pendente',
